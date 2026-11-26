@@ -63,13 +63,13 @@ impl<T: Item> LexicalList<T> {
         });
         // All or nothing: the room for every position is verified before changing anything, without
         // creating them all at once (a list of millions of items would hold them twice)
-        let mut position = self.system.start()?;
+        let mut position = self.system.exact_start()?;
         self.system.stack_room(ids.len())?;
         let mut affected: Vec<T::Id> = Vec::new();
         for (k, id) in ids.iter().enumerate() {
             if k > 0 {
                 // Can't fail: `stack_room` verified that every `next` fits
-                position = self.system.next(&position)?;
+                position = self.system.exact_next(&position)?;
             }
             let previous = k.checked_sub(1).map(|k| ids[k].clone());
             let next = ids.get(k + 1).cloned();

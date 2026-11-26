@@ -2,10 +2,12 @@
 
 mod forger;
 mod lexicon;
+mod noise;
 mod options;
 mod presets;
 mod verifier;
 
+pub use noise::{Noise, default_random};
 pub use options::Options;
 
 use crate::error::{CreateError, PositionError};
@@ -36,7 +38,7 @@ use crate::{MAX_LENGTH, Position};
 /// assert!(start < core && core < next);
 /// # Ok::<(), staquia::Error>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct Staquia {
     signature: Signature,
     lz: usize,
@@ -45,6 +47,18 @@ pub struct Staquia {
     factor: f64,
     /// The base of the system, the arithmetic of [`algorithms`](crate::algorithms) works with it.
     base: i32,
+    noise: Noise,
+    random: fn() -> f64,
+}
+
+/// Compares the configuration, without the random source of the noise.
+impl PartialEq for Staquia {
+    fn eq(&self, other: &Self) -> bool {
+        self.signature == other.signature
+            && self.lz == other.lz
+            && self.factor == other.factor
+            && self.noise == other.noise
+    }
 }
 
 impl Default for Staquia {
@@ -110,6 +124,8 @@ impl Staquia {
             ln,
             lz,
             threshold,
+            noise: Noise::Off,
+            random: default_random,
         })
     }
 
@@ -117,7 +133,7 @@ impl Staquia {
     /// differ from the default system need to be written.
     ///
     /// ```
-    /// use staquia::{Options, Staquia};
+    /// use staquia::{Noise, Options, Staquia, default_random};
     ///
     /// // The default characters, with room for more moves into the same gap
     /// let system = Staquia::create_with_options(Options { lz: 25, ..Options::default() })?;
@@ -132,6 +148,8 @@ impl Staquia {
     ///     ln: 5,
     ///     lz: 15,
     ///     threshold: 0.15,
+    ///     noise: Noise::Off,
+    ///     random: default_random,
     /// })?;
     /// assert_eq!(alphabet.base(), 27);
     /// # Ok::<(), staquia::Error>(())
@@ -139,7 +157,7 @@ impl Staquia {
     ///
     /// # Errors
     ///
-    /// The same as [`Staquia::create`].
+    /// The same as [`Staquia::create`], and [`CreateError::Noise`] when the noise doesn't leave 2 digits of `lz`.
     pub fn create_with_options(options: Options) -> Result<Self, CreateError> {
         let Options {
             zero,
@@ -149,6 +167,8 @@ impl Staquia {
             ln,
             lz,
             threshold,
+            noise,
+            random,
         } = options;
         // A set: validated, and stored as a range when its digits are consecutive
         let (zero, first, last, set) = match characters {
@@ -170,6 +190,9 @@ impl Staquia {
         if ln < 1 || lz < 1 || ln + lz > MAX_LENGTH {
             return Err(CreateError::Length { ln, lz });
         }
+        if noise != Noise::Off && lz < noise.digits() + 2 {
+            return Err(CreateError::Noise { lz, noise });
+        }
         if !(0.0..=1.0).contains(&threshold) {
             return Err(CreateError::Threshold(threshold));
         }
@@ -184,6 +207,8 @@ impl Staquia {
                 Some(set) => set.chars().count() as i32,
                 None => last as i32 - first as i32 + 2,
             },
+            noise,
+            random,
         })
     }
 
@@ -210,7 +235,23 @@ impl Staquia {
             ln: self.ln(),
             lz: self.lz,
             threshold: self.factor,
+            noise: self.noise,
+            random: self.random,
         }
+    }
+
+    /// How many random digits end every new position, see [`Noise`].
+    ///
+    /// ```
+    /// use staquia::{Noise, Options, Staquia};
+    ///
+    /// assert_eq!(Staquia::default().noise(), Noise::Off);
+    /// let system = Staquia::create_with_options(Options { noise: Noise::Low, ..Options::default() })?;
+    /// assert_eq!(system.noise(), Noise::Low);
+    /// # Ok::<(), staquia::Error>(())
+    /// ```
+    pub fn noise(&self) -> Noise {
+        self.noise
     }
 
     /// The character of the zero digit.

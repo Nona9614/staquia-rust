@@ -147,6 +147,10 @@ impl Staquia {
     /// Creates the recommended first position of a list: the middle digit repeated in the whole `N`
     /// section, so there is the same room to stack items before and after it.
     ///
+    /// With a [`Noise`](crate::Noise) other than `Off` the position ends with that many random digits, so two
+    /// clients creating a position in the same place at the same time get different strings (see
+    /// [`Options::noise`](crate::Options::noise)).
+    ///
     /// ```
     /// use staquia::Staquia;
     ///
@@ -158,8 +162,17 @@ impl Staquia {
     ///
     /// # Errors
     ///
+    /// [`PositionError::CollisionRisk`] when the random digits don't fit whole (the position is in the error),
+    /// and also:
+    ///
     /// [`PositionError::ThresholdReached`] when `ln` alone reaches the threshold of the system.
     pub fn start(&self) -> Result<Position, PositionError> {
+        self.noisy_stack(self.exact_start())
+    }
+
+    /// [`start`](Self::start) without noise: the lists use it to space positions again (`rebalance`, `sort_by`,
+    /// `set_untrusted`, `repair`), which never need random digits.
+    pub(crate) fn exact_start(&self) -> Result<Position, PositionError> {
         let middle = self.code(self.middle()).unwrap_or(0);
         self.result(self.ln(), || {
             Position::new(
@@ -174,6 +187,10 @@ impl Staquia {
     ///
     /// It adds `1` to the `N` section, so the position never gets longer (its `Z` section is dropped).
     ///
+    /// With a [`Noise`](crate::Noise) other than `Off` the position ends with that many random digits, so two
+    /// clients creating a position in the same place at the same time get different strings (see
+    /// [`Options::noise`](crate::Options::noise)).
+    ///
     /// ```
     /// use staquia::Staquia;
     ///
@@ -186,9 +203,18 @@ impl Staquia {
     ///
     /// # Errors
     ///
+    /// [`PositionError::CollisionRisk`] when the random digits don't fit whole (the position is in the error),
+    /// and also:
+    ///
     /// [`PositionError::EdgeReached`] when `N` is already the last value (every digit is `last`),
     /// [`PositionError::SystemMismatch`] if the position belongs to another system.
     pub fn next(&self, reference: &Position) -> Result<Position, PositionError> {
+        self.noisy_stack(self.exact_next(reference))
+    }
+
+    /// [`next`](Self::next) without noise: the lists use it to space positions again (`rebalance`, `sort_by`,
+    /// `set_untrusted`, `repair`), which never need random digits.
+    pub(crate) fn exact_next(&self, reference: &Position) -> Result<Position, PositionError> {
         self.verify(reference)?;
         // `n` has a fixed size, so its leading zeroes must be kept (no trim)
         let after = algorithms::after(self.base, &n(reference), false);
@@ -206,6 +232,10 @@ impl Staquia {
     ///
     /// It subtracts `1` from the `N` section, so the position never gets longer (its `Z` section is dropped).
     ///
+    /// With a [`Noise`](crate::Noise) other than `Off` the position ends with that many random digits, so two
+    /// clients creating a position in the same place at the same time get different strings (see
+    /// [`Options::noise`](crate::Options::noise)).
+    ///
     /// ```
     /// use staquia::Staquia;
     ///
@@ -218,9 +248,18 @@ impl Staquia {
     ///
     /// # Errors
     ///
+    /// [`PositionError::CollisionRisk`] when the random digits don't fit whole (the position is in the error),
+    /// and also:
+    ///
     /// [`PositionError::EdgeReached`] when `N` is already the first value (every digit is the zero),
     /// [`PositionError::SystemMismatch`] if the position belongs to another system.
     pub fn previous(&self, reference: &Position) -> Result<Position, PositionError> {
+        self.noisy_stack(self.exact_previous(reference))
+    }
+
+    /// [`previous`](Self::previous) without noise: the lists use it to space positions again (`rebalance`, `sort_by`,
+    /// `set_untrusted`, `repair`), which never need random digits.
+    pub(crate) fn exact_previous(&self, reference: &Position) -> Result<Position, PositionError> {
         self.verify(reference)?;
         if reference.n().iter().all(|digit| *digit == 0) {
             return Err(PositionError::EdgeReached {
@@ -238,6 +277,10 @@ impl Staquia {
     /// The room left in the `N` section is used first. When the positions are adjacent, the `Z` section takes
     /// the middle value, making the position one digit longer. Moving items again and again into the same gap
     /// makes positions grow until the threshold and the overflow.
+    ///
+    /// With a [`Noise`](crate::Noise) other than `Off` the position ends with that many random digits, so two
+    /// clients creating a position in the same place at the same time get different strings (see
+    /// [`Options::noise`](crate::Options::noise)).
     ///
     /// ```
     /// use staquia::Staquia;
@@ -257,9 +300,22 @@ impl Staquia {
     ///
     /// # Errors
     ///
+    /// [`PositionError::CollisionRisk`] when the random digits don't fit whole (the position is in the error),
+    /// and also:
+    ///
     /// [`PositionError::ThresholdReached`] or [`PositionError::Overflow`] when the gap is too small,
     /// [`PositionError::SystemMismatch`] if a position belongs to another system.
     pub fn core(&self, previous: &Position, next: &Position) -> Result<Position, PositionError> {
+        self.noisy_core(previous, next)
+    }
+
+    /// [`core`](Self::core) without noise: the lists use it to space positions again (`rebalance`, `sort_by`,
+    /// `set_untrusted`, `repair`), which never need random digits.
+    pub(crate) fn exact_core(
+        &self,
+        previous: &Position,
+        next: &Position,
+    ) -> Result<Position, PositionError> {
         self.verify(previous)?;
         self.verify(next)?;
         let (previous, next) = if previous.cmp(next) == Ordering::Greater {

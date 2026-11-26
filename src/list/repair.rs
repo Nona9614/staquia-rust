@@ -193,7 +193,7 @@ impl<T: Item> LexicalList<T> {
                 let mut positions = Vec::with_capacity(count);
                 let mut reference = right;
                 for _ in 0..count {
-                    reference = self.system.previous(&reference).ok()?;
+                    reference = self.system.exact_previous(&reference).ok()?;
                     positions.push(reference);
                 }
                 positions.reverse();
@@ -203,7 +203,7 @@ impl<T: Item> LexicalList<T> {
                 let mut positions = Vec::with_capacity(count);
                 let mut reference = left;
                 for _ in 0..count {
-                    reference = self.system.next(&reference).ok()?;
+                    reference = self.system.exact_next(&reference).ok()?;
                     positions.push(reference);
                 }
                 Some(positions)

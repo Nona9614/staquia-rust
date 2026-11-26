@@ -98,6 +98,16 @@ pub enum PositionError {
         /// The foreign position.
         position: Position,
     },
+    /// The random digits of [`Noise`](crate::Noise) don't fit whole in `ln + lz`: the position is valid and
+    /// keeps the order, but with only `random` random digits, so it is more likely to be equal to a position
+    /// created at the same time by another client. Like [`ThresholdReached`](Self::ThresholdReached) it is a
+    /// warning: space the positions again ([`LexicalList::repair`](crate::LexicalList::repair)).
+    CollisionRisk {
+        /// The position, with fewer random digits.
+        position: Position,
+        /// How many random digits it has.
+        random: usize,
+    },
 }
 
 impl PositionError {
@@ -135,6 +145,11 @@ impl PositionError {
     /// ```
     pub fn is_dangerous(&self) -> bool {
         matches!(self, Self::ThresholdReached { .. })
+    }
+    /// Whether the random digits of the noise didn't fit whole, see [`CollisionRisk`](Self::CollisionRisk):
+    /// the position is still valid.
+    pub fn is_collision_risk(&self) -> bool {
+        matches!(self, Self::CollisionRisk { .. })
     }
 
     /// Whether the position belongs to another system, see [`SystemMismatch`](Self::SystemMismatch), the same as
@@ -197,7 +212,8 @@ impl PositionError {
             Self::EdgeReached { position, .. }
             | Self::Overflow { position, .. }
             | Self::ThresholdReached { position, .. }
-            | Self::SystemMismatch { position } => Some(position),
+            | Self::SystemMismatch { position }
+            | Self::CollisionRisk { position, .. } => Some(position),
             Self::InvalidCharacter { .. } => None,
         }
     }
@@ -244,6 +260,10 @@ impl fmt::Display for PositionError {
             } => write!(
                 f,
                 "The position \"{position}\" with '{length}' reached the threshold '{threshold}'."
+            ),
+            Self::CollisionRisk { position, random } => write!(
+                f,
+                "The position \"{position}\" only has room for {random} of its random digits, so it is more likely to collide with a position created at the same time."
             ),
             Self::SystemMismatch { position } => write!(
                 f,

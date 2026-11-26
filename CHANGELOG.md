@@ -9,6 +9,10 @@ Select a version below to view the changelog history:
 ## Unreleased
 
 - **Partial rebalance:** `LexicalList::repair(&id)` and `repair_with(&id, reach)` space again only the positions around an item, keeping the order, to retry after its gap is exhausted. The item and `reach` items on each side of it (`staquia::DEFAULT_REACH`, `8`) get positions spread evenly between the two items around them, at most two digits longer than `N`; when they don't fit the reach is doubled. A window that reaches an end stacks its positions from the other side, one that covers the whole list is a `rebalance()`. All or nothing, and it returns only the affected items. The same positions as JavaScript's `repair`.
+- **Noise (concurrent edits):** `Options::noise` (`Noise::Off`, `Low` or `High`: 0, 1 or 2 random digits at the end of every new position) and `Options::random` (`fn() -> f64`, `staquia::default_random` by default). Two clients moving an item into the same gap at the same time get different positions (1 in about a million to collide with `High` on the default system), and positions still sort as plain strings. Only `start`, `next`, `previous` and `core` are noisy; `rebalance`, `sort_by`, `set_untrusted` and `repair` stay deterministic. `Noise::Off` by default: nothing changes without it.
+- New `PositionError::CollisionRisk { position, random }` (and `is_collision_risk()`): the random digits didn't fit whole, the position is valid but more likely to collide. New `CreateError::Noise` when the noise doesn't leave 2 digits of `lz`.
+- **Breaking:** `Options` has the new `noise` and `random` fields (use `..Options::default()` to fill them), and `PositionError` and `CreateError` have new variants. `Options` and `Staquia` compare without the random source (`PartialEq` is no longer derived).
+- `noise.tsv`: Rust replays 7,263 noisy operations recorded with JavaScript and a seeded generator, with the same positions.
 - The cross-language fixtures have 3 more scenarios per system that exhaust gaps and repair them: Rust replays 12,650 list operations (760 of them `repair`) recorded with JavaScript.
 
 ## V0.2.0

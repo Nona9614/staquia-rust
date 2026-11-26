@@ -48,7 +48,7 @@ mod test_support;
 pub use error::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
 pub use list::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
 pub use position::Position;
-pub use staquia::{Options, Staquia};
+pub use staquia::{Noise, Options, Staquia, default_random};
 
 /// The maximum length of a position (`ln + lz`) of any system.
 ///

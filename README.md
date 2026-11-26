@@ -171,10 +171,11 @@ Nothing panics: every operation that can fail returns a `Result` with an error e
 | `PositionError::EdgeReached` | `next` of the last value of `N`, or `previous` of the first one |
 | `PositionError::ThresholdReached` | the position reached the threshold: it is still valid (the error has it) but the list should be rebalanced |
 | `PositionError::SystemMismatch` | the position was created by a system with another configuration |
+| `PositionError::CollisionRisk` | the random digits of the noise didn't fit whole: the position is valid (the error has it) but more likely to collide |
 | `CreateError` | `create` received an invalid configuration |
 | `LexicalError<K>` | an operation of a list failed, see below |
 
-`staquia::Error<K>` combines all of them with `From` implementations, so `?` works with every operation in the same function without boxing the errors. The helpers `is_overflow()`, `is_dangerous()`, `is_mismatch()` and `is_invalid()` mirror the JavaScript error classes.
+`staquia::Error<K>` combines all of them with `From` implementations, so `?` works with every operation in the same function without boxing the errors. The helpers `is_overflow()`, `is_dangerous()`, `is_collision_risk()`, `is_mismatch()` and `is_invalid()` mirror the JavaScript error classes.
 
 ## Lexical list
 
@@ -262,6 +263,31 @@ match list.move_to(&id, Some(&previous), Some(&next)) {
 
 The new positions are as short as possible, at most two digits longer than `N`. When the items don't fit in that length the reach is doubled and it tries again; a window that reaches an end of the list stacks its positions from the other side, and one that covers the whole list is a `rebalance`. `repair_with(&id, 32)` starts with another reach.
 
+## Concurrent edits (noise)
+
+When two clients move an item into the same gap at the same time, both get the **same** position and the unique constraint of the database rejects one of the writes. With `noise` every new position ends with random digits, so both writes succeed:
+
+```rust
+use staquia::{Noise, Options, Staquia};
+
+let system = Staquia::create_with_options(Options { noise: Noise::High, ..Options::default() })?;
+assert_eq!(system.start()?.len(), 7); // `N` and two random digits
+# Ok::<(), staquia::Error>(())
+```
+
+| Noise | Random digits | Collision odds of two clients (default system) | Moves into one gap (default system) |
+| --- | --- | --- | --- |
+| `Noise::Off` (default) | 0 | always the same position | 110 to 121 |
+| `Noise::Low` | 1 | 1 in 1,026 | 82 to 97 |
+| `Noise::High` | 2 | 1 in about a million | 75 to 88 |
+
+- The two items keep an arbitrary but **stable** order: the strings never change, so every client and every `ORDER BY` sees the same one.
+- Positions still sort as **plain strings** (`COLLATE "C"`): the random digits never make a position pass its neighbor, and a position never ends with the zero.
+- A collision needs the same gap, the same moment (before the clients see each other's writes) and the same random digits: with `k` clients about `k(k-1)/2 / (base^(r-1) * (base-1))`. Systems with a small base have higher odds (`alphabet` with `High`: 1 in 702), and the unique constraint catches the rest: that client retries.
+- The digits are taken from `lz` (so fewer moves fit into the same gap, measured above), which must leave 2 for the order (`lz >= digits + 2`, otherwise `CreateError::Noise`). When they don't fit whole a `PositionError::CollisionRisk` is returned with the valid position (after the threshold, before the overflow): `repair` the list.
+- Only `start`, `next`, `previous` and `core` (and so `push`, `unshift` and `move_to`) are noisy. `rebalance`, `sort_by`, `set`, `set_untrusted` and `repair` stay deterministic.
+- The random source is `Options::random`, a `fn() -> f64` from `0` to `1`: `staquia::default_random` (the standard library's `RandomState`, no dependencies) or, for example, a seeded generator in tests.
+
 ## Differences with JavaScript
 
 The logic and the positions are the same; the API follows Rust conventions:
@@ -271,6 +297,7 @@ The logic and the positions are the same; the API follows Rust conventions:
 - `Staquia::from_digits(&[u16])` instead of `from(IDigits)`, the digits most significant first.
 - `move_to` instead of `move` (a keyword), `sort_by` with a comparison of your values, `iter()` instead of `toArray()`, `at(usize)`.
 - `repair(&id)` and `repair_with(&id, reach)` instead of the optional `reach` of `repair(id, reach?)`, and `staquia::DEFAULT_REACH` instead of `LexicalList.DEFAULT_REACH`. `repair` returns the affected items only, like JavaScript's.
+- `Options { noise: Noise::High, random, .. }` instead of `{ noise: "high", random }`. `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`); JavaScript doesn't validate it.
 - `delete` gives the value back. `set` and `set_untrusted` are two methods instead of the `untrusted` option.
 - `sort_by` and `rebalance` work like JavaScript's `sort` and `rebalance` (0.5.1 and later): all or nothing, the room for every position is verified first, so a failure leaves the list unchanged.
 - Ids can't be `null`, so there is no invalid id error, and the list can't contain a cycle, so there is no map overflow error.

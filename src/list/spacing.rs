@@ -1,5 +1,6 @@
 //! Giving positions to many entries at once.
 
+use crate::algorithms::vectors::{add, divide, substract};
 use crate::{Position, PositionError, Staquia};
 
 /// Gives a position to each run of entries without one: between two positions the gap is bisected, at the
@@ -17,7 +18,7 @@ pub(super) fn fill(system: &Staquia, positions: &mut [Option<Position>]) -> bool
             return true;
         }
         let middle = (from + to) >> 1;
-        let Ok(core) = system.core(left, right) else {
+        let Ok(core) = system.exact_core(left, right) else {
             return false;
         };
         positions[middle] = Some(core);
@@ -47,7 +48,7 @@ pub(super) fn fill(system: &Staquia, positions: &mut [Option<Position>]) -> bool
             (None, Some(right)) => {
                 let mut reference = right;
                 for k in (i..j).rev() {
-                    let Ok(previous) = system.previous(&reference) else {
+                    let Ok(previous) = system.exact_previous(&reference) else {
                         return false;
                     };
                     positions[k] = Some(previous);
@@ -56,8 +57,8 @@ pub(super) fn fill(system: &Staquia, positions: &mut [Option<Position>]) -> bool
             }
             (left, None) => {
                 let mut reference = match left {
-                    Some(left) => system.next(&left),
-                    None => system.start(),
+                    Some(left) => system.exact_next(&left),
+                    None => system.exact_start(),
                 };
                 let run = &mut positions[i..j];
                 let count = run.len();
@@ -67,7 +68,7 @@ pub(super) fn fill(system: &Staquia, positions: &mut [Option<Position>]) -> bool
                     };
                     *slot = Some(position);
                     if k + 1 < count {
-                        reference = system.next(&position);
+                        reference = system.exact_next(&position);
                     }
                 }
             }
@@ -82,13 +83,13 @@ pub(super) fn respace(
     system: &Staquia,
     positions: &mut [Option<Position>],
 ) -> Result<(), PositionError> {
-    let mut reference = system.start();
+    let mut reference = system.exact_start();
     let count = positions.len();
     for (i, slot) in positions.iter_mut().enumerate() {
         let position = reference?;
         *slot = Some(position);
         if i + 1 < count {
-            reference = system.next(&position);
+            reference = system.exact_next(&position);
         }
     }
     Ok(())
@@ -144,46 +145,4 @@ pub(super) fn spread(
         return Some(positions);
     }
     None
-}
-
-/// `number += other`, both with the most significant digit first and `other` aligned to the right.
-fn add(number: &mut [u64], other: &[u64], base: u64) {
-    let mut carry = 0;
-    let offset = number.len() - other.len();
-    for i in (0..number.len()).rev() {
-        let addend = if i >= offset { other[i - offset] } else { 0 };
-        let digit = number[i] + addend + carry;
-        number[i] = digit % base;
-        carry = digit / base;
-    }
-}
-
-/// `high - low` for `high >= low`, both of the same length.
-fn substract(high: &[u64], low: &[u64], base: u64) -> Vec<u64> {
-    let mut result = vec![0; high.len()];
-    let mut borrow = 0;
-    for i in (0..high.len()).rev() {
-        let subtrahend = low[i] + borrow;
-        if high[i] >= subtrahend {
-            result[i] = high[i] - subtrahend;
-            borrow = 0;
-        } else {
-            result[i] = high[i] + base - subtrahend;
-            borrow = 1;
-        }
-    }
-    result
-}
-
-/// `number / divisor`, rounded down.
-fn divide(number: &[u64], divisor: u64, base: u64) -> Vec<u64> {
-    let mut remainder = 0;
-    number
-        .iter()
-        .map(|digit| {
-            let value = remainder * base + digit;
-            remainder = value % divisor;
-            value / divisor
-        })
-        .collect()
 }

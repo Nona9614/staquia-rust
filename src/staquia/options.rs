@@ -1,5 +1,7 @@
 //! The configuration of a system.
 
+use super::noise::{Noise, default_random};
+
 /// The configuration of a [`Staquia`](crate::Staquia) system, for [`Staquia::create_with_options`](crate::Staquia::create_with_options).
 ///
 /// Its [`Default`] is the default system, so only the fields that change need to be written.
@@ -14,7 +16,7 @@
 /// assert_eq!(system.start()?.to_string(), "ʰʰʰʰʰʰ!");
 /// # Ok::<(), staquia::Error>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct Options {
     /// The character of the zero digit.
     pub zero: char,
@@ -35,6 +37,28 @@ pub struct Options {
     pub lz: usize,
     /// A factor from `0` to `1`: the threshold is reached at the length `ceil((1 - threshold) * (ln + lz))`.
     pub threshold: f64,
+    /// How many random digits end every new position, see [`Noise`]. They are taken from `lz`, which must leave
+    /// at least 2 digits for the order (`lz >= noise.digits() + 2`). `Noise::Off` by default.
+    pub noise: Noise,
+    /// The random source of the noise: a number from `0` (included) to `1` (excluded) on each call.
+    /// [`default_random`](crate::default_random) by default; replace it with a seeded generator for
+    /// reproducible positions.
+    pub random: fn() -> f64,
+}
+
+/// Compares every field except [`random`](Self::random): function pointers can't be compared reliably, and the
+/// random source doesn't change the configuration.
+impl PartialEq for Options {
+    fn eq(&self, other: &Self) -> bool {
+        self.zero == other.zero
+            && self.first == other.first
+            && self.last == other.last
+            && self.characters == other.characters
+            && self.ln == other.ln
+            && self.lz == other.lz
+            && self.threshold == other.threshold
+            && self.noise == other.noise
+    }
 }
 
 impl Default for Options {
@@ -49,6 +73,8 @@ impl Default for Options {
             ln: 5,
             lz: 15,
             threshold: 0.15,
+            noise: Noise::Off,
+            random: default_random,
         }
     }
 }
@@ -78,6 +104,8 @@ impl Options {
             ln: 5,
             lz: 15,
             threshold: 0.15,
+            noise: Noise::Off,
+            random: default_random,
         }
     }
 

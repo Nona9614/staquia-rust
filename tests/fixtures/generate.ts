@@ -20,8 +20,9 @@ import Staquia, {
   OverflowError,
   SystemMismatchError,
   ThresholdReachedError,
+  CollisionRiskError,
 } from "../../../javascript/src/export.js";
-import type { IPosition, IPositionResult, LexicalError } from "../../../javascript/src/export.js";
+import type { IPosition, IPositionResult, IStaquiaOptions, LexicalError } from "../../../javascript/src/export.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -346,6 +347,115 @@ for (const s of [0, 3, 5, 8, 10]) {
   }
 }
 
+// Noise (after the other fixtures, so their lines don't change): lists of noisy systems driven by a seeded
+// generator, reset at the start of each scenario with the seed written in every line
+const seeded = (seed: number) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const NOISY: [string, (options: IStaquiaOptions) => Staquia][] = [
+  ["alphabet", (options) => Staquia.alphabet(options)],
+  ["default", (options) => Staquia.default(options)],
+  ["ascii", (options) => Staquia.ascii(options)],
+  ["base36", (options) => Staquia.base36(options)],
+  // Short enough to reach the collision risk and the overflow
+  ["tiny", (options) => Staquia.create("!", "a", "z", 2, 4, 0, options)],
+];
+const noises: string[] = [];
+const encodeNoisy = (result: IPositionResult): string => {
+  if (!result.ok && result.error instanceof CollisionRiskError) return `!collision:${result.error.position.toString()}:${result.error.random}`;
+  return encode(result);
+};
+for (const [name, create] of NOISY) {
+  for (const noise of ["low", "high"] as const) {
+    for (let scenario = 0; scenario < 3; scenario++) {
+      const seed = 1000 + 97 * scenario + (noise === "high" ? 7 : 0) + 13 * name.length;
+      const system = create({ noise, random: seeded(seed) });
+      const list = new LexicalList<number, Task>(system);
+      let counter = 1;
+      const state = () => {
+        const array = list.toArray();
+        if (!array.ok) throw array.error;
+        return array.value.map((item) => `${item.id}=${item.position.toString()}`).join(",");
+      };
+      const ids = () => {
+        const array = list.toArray();
+        if (!array.ok) throw array.error;
+        return array.value.map((item) => item.id);
+      };
+      const write = (operation: string, args: string, result: string) => {
+        noises.push([name, noise, scenario, seed, operation, args, result, state()].join("\t"));
+      };
+      const outcome = (result: { ok: true } | { ok: false; error: LexicalError }) => (result.ok ? "ok" : `err:${kind(result.error)}`);
+      for (let k = 0; k < 8; k++) {
+        const id = counter++;
+        write("push", String(id), outcome(list.push({ id, position: "" })));
+      }
+      let anchor = pick(ids());
+      for (let step = 0; step < 200; step++) {
+        const current = ids();
+        const r = random();
+        if (r < 0.1) {
+          const id = counter++;
+          write("push", String(id), outcome(list.push({ id, position: "" })));
+        } else if (r < 0.15) {
+          const id = counter++;
+          write("unshift", String(id), outcome(list.unshift({ id, position: "" })));
+        } else if (r < 0.2 && current.length > 3) {
+          const id = pick(current.filter((x) => x !== anchor));
+          write("delete", String(id), outcome(list.delete(id)));
+        } else if (r < 0.3 && current.length > 1) {
+          // The system directly: the core of two neighbors, the list doesn't change
+          const index = integer(current.length - 1);
+          const a = list.find(current[index]!)!.position;
+          const b = list.find(current[index + 1]!)!.position;
+          write("core", `${current[index]},${current[index + 1]}`, encodeNoisy(system.core(a, b)));
+        } else if (r < 0.32) {
+          anchor = pick(current);
+        } else {
+          const id = pick(current.filter((x) => x !== anchor));
+          const rest = current.filter((x) => x !== id);
+          const index = rest.indexOf(anchor) + 1;
+          const previous = rest[index - 1];
+          const next = rest[index];
+          const result = list.move(id, previous, next);
+          write("move", [id, previous ?? "", next ?? ""].join(","), outcome(result));
+          if (result.ok) anchor = id;
+          else if (result.error.type === "position") {
+            const repaired = list.repair(anchor);
+            write(
+              "repair",
+              `${anchor},`,
+              repaired.ok
+                ? `ok:${repaired.value
+                    .map((item) => item.id)
+                    .sort((a, b) => a - b)
+                    .join(",")}`
+                : `err:${kind(repaired.error)}`,
+            );
+          }
+        }
+      }
+      // The system directly: narrows the gap after the first item until the noise doesn't fit, then overflows
+      const first = list.first();
+      if (first?.next !== undefined) {
+        let high = list.find(first.next)!.position;
+        for (let k = 0; k < 40; k++) {
+          const result = system.core(first.position, high);
+          write("chain", "", encodeNoisy(result));
+          const position = result.ok ? result.value : result.error instanceof CollisionRiskError || result.error instanceof ThresholdReachedError ? result.error.position : undefined;
+          if (!position) break;
+          high = position;
+        }
+      }
+    }
+  }
+}
+
 writeFileSync(join(here, "positions.tsv"), positions.join("\n") + "\n");
 writeFileSync(join(here, "list.tsv"), lists.join("\n") + "\n");
-console.log(`positions.tsv: ${positions.length} lines, list.tsv: ${lists.length} lines`);
+writeFileSync(join(here, "noise.tsv"), noises.join("\n") + "\n");
+console.log(`positions.tsv: ${positions.length} lines, list.tsv: ${lists.length} lines, noise.tsv: ${noises.length} lines`);

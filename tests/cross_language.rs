@@ -1,7 +1,9 @@
 //! Replays the operations recorded with the JavaScript library (`tests/fixtures/generate.ts`) and asserts
 //! that Rust creates the same positions and the same list states.
 
-use staquia::{Item, LexicalError, LexicalList, Position, PositionError, Staquia};
+use std::cell::Cell;
+
+use staquia::{Item, LexicalError, LexicalList, Noise, Options, Position, PositionError, Staquia};
 
 /// The range systems of the fixtures, by index (the same as `SYSTEMS` in `generate.ts`); 7 to 10 are sets, see `system`.
 const SYSTEMS: [(char, char, char, usize, usize, f64); 7] = [
@@ -43,6 +45,9 @@ fn encode(result: Result<Position, PositionError>) -> String {
         Err(PositionError::ThresholdReached { position, .. }) => format!("!threshold:{position}"),
         Err(PositionError::InvalidCharacter { index, .. }) => format!("!invalid:{index}"),
         Err(PositionError::SystemMismatch { .. }) => "!mismatch".to_owned(),
+        Err(PositionError::CollisionRisk { position, random }) => {
+            format!("!collision:{position}:{random}")
+        }
         Err(error) if error.is_overflow() => "!overflow".to_owned(),
         Err(error) => panic!("unexpected error {error}"),
     }
@@ -266,6 +271,155 @@ fn lists_match_javascript() {
         if result != expected || state != expected_state {
             failures.push(format!(
                 "line {}: system {index} scenario {scenario} {operation}({arguments})\n  rust: {result} [{state}]\n  js:   {expected} [{expected_state}]",
+                number + 1
+            ));
+        }
+    }
+    report(&failures, total);
+}
+
+thread_local! {
+    /// The state of the seeded generator of the noise (`seeded` in `generate.ts`).
+    static SEED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The same mulberry32 generator as `seeded` in `generate.ts`, so the noise has the same random numbers.
+fn seeded() -> f64 {
+    SEED.with(|seed| {
+        let state = seed.get().wrapping_add(0x6d2b_79f5);
+        seed.set(state);
+        let mut t = (state ^ (state >> 15)).wrapping_mul(1 | state);
+        t = (t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t))) ^ t;
+        f64::from(t ^ (t >> 14)) / 4_294_967_296.0
+    })
+}
+
+/// The noisy systems of `generate.ts` by name.
+fn noisy(name: &str, noise: &str) -> Staquia {
+    let noise = match noise {
+        "low" => Noise::Low,
+        "high" => Noise::High,
+        other => panic!("unknown noise {other}"),
+    };
+    let base = match name {
+        "alphabet" => Options::alphabet(),
+        "default" => Options::default(),
+        "ascii" => Options::ascii(),
+        "base36" => Options::base36(),
+        "tiny" => Options {
+            zero: '!',
+            first: 'a',
+            last: 'z',
+            characters: None,
+            ln: 2,
+            lz: 4,
+            threshold: 0.0,
+            ..Options::default()
+        },
+        other => panic!("unknown system {other}"),
+    };
+    Staquia::create_with_options(Options {
+        noise,
+        random: seeded,
+        ..base
+    })
+    .expect("valid system")
+}
+
+#[test]
+fn noise_matches_javascript() {
+    let text = include_str!("fixtures/noise.tsv");
+    let mut failures = Vec::new();
+    let mut total = 0;
+    let mut current = (String::new(), String::new(), String::new());
+    let mut system = Staquia::default();
+    let mut list: LexicalList<Task> = LexicalList::new(system);
+    let mut high: Option<Position> = None;
+    for (number, line) in text.lines().enumerate() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [
+            name,
+            noise,
+            scenario,
+            seed,
+            operation,
+            arguments,
+            expected,
+            expected_state,
+        ] = fields[..]
+        else {
+            panic!("line {}: bad format", number + 1)
+        };
+        let key = (name.to_owned(), noise.to_owned(), scenario.to_owned());
+        if current != key {
+            current = key;
+            SEED.with(|cell| cell.set(seed.parse::<i64>().expect("seed") as u32));
+            system = noisy(name, noise);
+            list = LexicalList::new(system);
+            high = None;
+        }
+        let result = match operation {
+            "push" => match list.push(Task::new(arguments.parse().expect("id"), "")) {
+                Ok(_) => "ok".to_owned(),
+                Err(rejected) => format!("err:{}", kind(&rejected.error)),
+            },
+            "unshift" => match list.unshift(Task::new(arguments.parse().expect("id"), "")) {
+                Ok(_) => "ok".to_owned(),
+                Err(rejected) => format!("err:{}", kind(&rejected.error)),
+            },
+            "delete" => match list.delete(&arguments.parse().expect("id")) {
+                Ok(_) => "ok".to_owned(),
+                Err(error) => format!("err:{}", kind(&error)),
+            },
+            "move" => {
+                let ids: Vec<&str> = arguments.split(',').collect();
+                let (item, previous, next) = (ids[0].parse().expect("id"), id(ids[1]), id(ids[2]));
+                match list.move_to(&item, previous.as_ref(), next.as_ref()) {
+                    Ok(_) => "ok".to_owned(),
+                    Err(error) => format!("err:{}", kind(&error)),
+                }
+            }
+            "repair" => {
+                let item: u32 = arguments.trim_end_matches(',').parse().expect("id");
+                match list.repair(&item) {
+                    Ok(items) => affected(items),
+                    Err(error) => format!("err:{}", kind(&error)),
+                }
+            }
+            "core" => {
+                let (a, b) = arguments.split_once(',').expect("a,b");
+                let a = *list.find(&a.parse().expect("id")).expect("item").position();
+                let b = *list.find(&b.parse().expect("id")).expect("item").position();
+                encode(system.core(&a, &b))
+            }
+            "chain" => {
+                let first = list.first().expect("first item");
+                let low = *first.position();
+                let upper = high.unwrap_or_else(|| {
+                    *list
+                        .find(first.next().expect("second item"))
+                        .expect("item")
+                        .position()
+                });
+                let result = system.core(&low, &upper);
+                high = match &result {
+                    Ok(position)
+                    | Err(PositionError::CollisionRisk { position, .. })
+                    | Err(PositionError::ThresholdReached { position, .. }) => Some(*position),
+                    Err(_) => None,
+                };
+                encode(result)
+            }
+            _ => panic!("line {}: unknown operation {operation}", number + 1),
+        };
+        if operation != "chain" {
+            high = None;
+        }
+        total += 1;
+        let state = state(&list);
+        if result != expected || state != expected_state {
+            failures.push(format!(
+                "line {}: {name} {noise} scenario {scenario} {operation}({arguments})\n  rust: {result} [{state}]\n  js:   {expected} [{expected_state}]",
                 number + 1
             ));
         }

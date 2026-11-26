@@ -3,6 +3,7 @@
 use core::fmt;
 
 use crate::MAX_LENGTH;
+use crate::staquia::Noise;
 
 /// Why [`Staquia::create`](crate::Staquia::create) rejected a configuration.
 ///
@@ -53,6 +54,13 @@ pub enum CreateError {
     /// The characters of a set must be sorted by their code without repeating any, holds the index of the first
     /// character that is not greater than the one before it.
     Unsorted(usize),
+    /// The noise doesn't leave 2 digits of `lz` for the order: with noise, `lz` must be at least `noise.digits() + 2`.
+    Noise {
+        /// The max length of `Z`.
+        lz: usize,
+        /// The noise.
+        noise: Noise,
+    },
 }
 
 impl fmt::Display for CreateError {
@@ -80,6 +88,12 @@ impl fmt::Display for CreateError {
             Self::FewCharacters(count) => write!(
                 f,
                 "A character set needs the zero and at least one digit (got {count} characters)."
+            ),
+            Self::Noise { lz, noise } => write!(
+                f,
+                "The noise {noise:?} takes {} digits of lz, which must leave at least 2 for the order: lz >= {} (got lz = {lz}).",
+                noise.digits(),
+                noise.digits() + 2
             ),
             Self::Unsorted(index) => write!(
                 f,

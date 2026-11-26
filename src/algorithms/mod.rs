@@ -12,6 +12,7 @@ mod diverge;
 mod half;
 mod resolve_overflow;
 mod substract;
+pub(crate) mod vectors;
 
 pub(crate) use after::after;
 pub(crate) use before::before;
