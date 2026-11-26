@@ -2,8 +2,14 @@
 
 Select a version below to view the changelog history:
 
+- [Unreleased](#unreleased)
 - [Staquia 0.2.0](#V0.2.0) **Current**
 - [Staquia 0.1.0](#V0.1.0)
+
+## Unreleased
+
+- **Partial rebalance:** `LexicalList::repair(&id)` and `repair_with(&id, reach)` space again only the positions around an item, keeping the order, to retry after its gap is exhausted. The item and `reach` items on each side of it (`staquia::DEFAULT_REACH`, `8`) get positions spread evenly between the two items around them, at most two digits longer than `N`; when they don't fit the reach is doubled. A window that reaches an end stacks its positions from the other side, one that covers the whole list is a `rebalance()`. All or nothing, and it returns only the affected items. The same positions as JavaScript's `repair`.
+- The cross-language fixtures have 3 more scenarios per system that exhaust gaps and repair them: Rust replays 12,650 list operations (760 of them `repair`) recorded with JavaScript.
 
 ## V0.2.0
 

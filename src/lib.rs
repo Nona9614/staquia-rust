@@ -46,7 +46,7 @@ mod staquia;
 mod test_support;
 
 pub use error::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
-pub use list::{Item, Iter, LexicalItem, LexicalList, Replaced};
+pub use list::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
 pub use position::Position;
 pub use staquia::{Options, Staquia};
 

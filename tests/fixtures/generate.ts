@@ -284,6 +284,68 @@ for (const s of [0, 3, 5, 8, 10]) {
   }
 }
 
+// Lists repaired (after the other lists, so their lines don't change): moves that keep narrowing the same gap
+// until it is exhausted, then `repair` around it; also `repair` at random with a random reach
+for (const s of [0, 3, 5, 8, 10]) {
+  const system = SYSTEMS[s]!.create();
+  for (let scenario = 6; scenario < 9; scenario++) {
+    const list = new LexicalList<number, Task>(system);
+    let counter = 1;
+    const state = () => {
+      const array = list.toArray();
+      if (!array.ok) throw array.error;
+      return array.value.map((item) => `${item.id}=${item.position.toString()}`).join(",");
+    };
+    const ids = () => {
+      const array = list.toArray();
+      if (!array.ok) throw array.error;
+      return array.value.map((item) => item.id);
+    };
+    const write = (operation: string, args: string, result: string) => {
+      lists.push([s, scenario, operation, args, result, state()].join("\t"));
+    };
+    const repair = (id: number, reach: number | undefined) => {
+      const result = reach === undefined ? list.repair(id) : list.repair(id, reach);
+      const outcome = result.ok
+        ? `ok:${result.value
+            .map((item) => item.id)
+            .sort((a, b) => a - b)
+            .join(",")}`
+        : `err:${kind(result.error)}`;
+      write("repair", `${id},${reach ?? ""}`, outcome);
+    };
+    for (let k = 0; k < 30; k++) {
+      const id = counter++;
+      const result = list.push({ id, position: "" });
+      write("push", String(id), result.ok ? "ok" : `err:${kind(result.error)}`);
+    }
+    let anchor = pick(ids());
+    for (let step = 0; step < 400; step++) {
+      const current = ids();
+      const r = random();
+      if (r < 0.03) {
+        const id = counter++;
+        const result = list.push({ id, position: "" });
+        write("push", String(id), result.ok ? "ok" : `err:${kind(result.error)}`);
+      } else if (r < 0.08) {
+        repair(pick(current), integer(5));
+      } else if (r < 0.1) {
+        anchor = pick(current);
+      } else {
+        const id = pick(current.filter((x) => x !== anchor));
+        const rest = current.filter((x) => x !== id);
+        const index = rest.indexOf(anchor) + 1;
+        const previous = rest[index - 1];
+        const next = rest[index];
+        const result = list.move(id, previous, next);
+        write("move", [id, previous ?? "", next ?? ""].join(","), result.ok ? "ok" : `err:${kind(result.error)}`);
+        if (result.ok) anchor = id;
+        else if (result.error.type === "position") repair(anchor, undefined);
+      }
+    }
+  }
+}
+
 writeFileSync(join(here, "positions.tsv"), positions.join("\n") + "\n");
 writeFileSync(join(here, "list.tsv"), lists.join("\n") + "\n");
 console.log(`positions.tsv: ${positions.length} lines, list.tsv: ${lists.length} lines`);

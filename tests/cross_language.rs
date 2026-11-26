@@ -234,6 +234,19 @@ fn lists_match_javascript() {
                 Ok(items) => affected(items),
                 Err(error) => format!("err:{}", kind(&error)),
             },
+            "repair" => {
+                let (item, reach) = arguments.split_once(',').expect("id,reach");
+                let item: u32 = item.parse().expect("id");
+                let result = if reach.is_empty() {
+                    list.repair(&item)
+                } else {
+                    list.repair_with(&item, reach.parse().expect("reach"))
+                };
+                match result {
+                    Ok(items) => affected(items),
+                    Err(error) => format!("err:{}", kind(&error)),
+                }
+            }
             "set" | "set_untrusted" => {
                 let rows = rows(arguments);
                 let result = if operation == "set" {

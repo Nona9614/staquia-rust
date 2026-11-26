@@ -81,7 +81,7 @@ A system has a zero character and a range of characters from `first` to `last`: 
 - `N`, of a fixed length `ln`: stacking an item before or after the list adds or subtracts `1` here, so positions never get longer.
 - `Z`, of up to `lz` digits: moving an item between two adjacent positions takes the middle value here, one digit longer.
 
-Positions compare exactly as their strings, so a database sorts them with a plain `ORDER BY position`. Moving items again and again into the same gap makes positions grow: the system warns at the **threshold** length and fails at the **overflow** length, and the list can then be rebalanced (every position spaced again).
+Positions compare exactly as their strings, so a database sorts them with a plain `ORDER BY position`. Moving items again and again into the same gap makes positions grow: the system warns at the **threshold** length and fails at the **overflow** length, and the list can then be repaired around that item (`repair`, only the positions near it spaced again) or rebalanced (every position spaced again).
 
 ## Creating a system
 
@@ -189,6 +189,7 @@ Nothing panics: every operation that can fail returns a `Result` with an error e
 | `set_untrusted(values)` | loads rows and repairs them: sorted, duplicates and invalid positions given new ones |
 | `sort_by(compare)` | sorts and spaces every position again from the start |
 | `rebalance()` | spaces every position again keeping the order, to retry after a gap is exhausted |
+| `repair(&id)` / `repair_with(&id, reach)` | spaces again only the positions around an item (`DEFAULT_REACH` = 8 items on each side at first), to retry after its gap is exhausted |
 | `head()` / `tail()` | the position a new item would get at the start / end |
 | `first()`, `last()`, `find(&id)`, `find_mut(&id)`, `at(index)`, `iter()`, `len()` | reading |
 | `select(&id)`, `selected()`, `deselect()` | the selected item, cleared when it is deleted |
@@ -220,7 +221,46 @@ match list.push(task) {
 # Ok::<(), staquia::Error<u32>>(())
 ```
 
-The operations that change many positions (`set_untrusted`, `sort_by`, `rebalance`) return the affected items, the only rows to save.
+The operations that change many positions (`set_untrusted`, `sort_by`, `rebalance`, `repair`) return the affected items, the only rows to save.
+
+`rebalance` changes almost every position of the list. When a `move_to` fails because its gap is exhausted, `repair` is enough: the item and `reach` items on each side of it get new positions spread evenly between the two items around them, which don't change.
+
+```rust
+# use staquia::{Item, LexicalError, LexicalList, Position, Staquia};
+# struct Task { id: u32, position: String }
+# impl Item for Task {
+#     type Id = u32;
+#     fn id(&self) -> &u32 { &self.id }
+#     fn position(&self) -> &str { &self.position }
+#     fn set_position(&mut self, position: &Position) { self.position = position.to_string(); }
+# }
+# let mut list = LexicalList::new(Staquia::create('!', 'a', 'z', 5, 15, 0.15)?);
+# for id in 1..=40 {
+#     list.push(Task { id, position: String::new() })?;
+# }
+# let (mut previous, next) = (10, 11);
+# let id = loop {
+#     let id = list.len() as u32 + 1;
+#     list.push(Task { id, position: String::new() })?;
+#     if list.move_to(&id, Some(&previous), Some(&next)).is_err() {
+#         break id;
+#     }
+#     previous = id;
+# };
+match list.move_to(&id, Some(&previous), Some(&next)) {
+    Ok(item) => println!("save {}", item.value().position),
+    Err(LexicalError::Position(_)) => {
+        for item in list.repair(&previous)? {
+            println!("save {}", item.value().position); // usually 17 or fewer
+        }
+        list.move_to(&id, Some(&previous), Some(&next))?;
+    }
+    Err(error) => return Err(error.into()),
+}
+# Ok::<(), staquia::Error<u32>>(())
+```
+
+The new positions are as short as possible, at most two digits longer than `N`. When the items don't fit in that length the reach is doubled and it tries again; a window that reaches an end of the list stacks its positions from the other side, and one that covers the whole list is a `rebalance`. `repair_with(&id, 32)` starts with another reach.
 
 ## Differences with JavaScript
 
@@ -230,6 +270,7 @@ The logic and the positions are the same; the API follows Rust conventions:
 - `Staquia::create_with_options(Options)` and `Staquia::default()`. The JavaScript option to replace the position and number classes has no equivalent: add methods to `Position` with a trait of your own.
 - `Staquia::from_digits(&[u16])` instead of `from(IDigits)`, the digits most significant first.
 - `move_to` instead of `move` (a keyword), `sort_by` with a comparison of your values, `iter()` instead of `toArray()`, `at(usize)`.
+- `repair(&id)` and `repair_with(&id, reach)` instead of the optional `reach` of `repair(id, reach?)`, and `staquia::DEFAULT_REACH` instead of `LexicalList.DEFAULT_REACH`. `repair` returns the affected items only, like JavaScript's.
 - `delete` gives the value back. `set` and `set_untrusted` are two methods instead of the `untrusted` option.
 - `sort_by` and `rebalance` work like JavaScript's `sort` and `rebalance` (0.5.1 and later): all or nothing, the room for every position is verified first, so a failure leaves the list unchanged.
 - Ids can't be `null`, so there is no invalid id error, and the list can't contain a cycle, so there is no map overflow error.

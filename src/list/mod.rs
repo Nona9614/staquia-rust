@@ -6,12 +6,14 @@ mod item;
 mod iter;
 mod relocate;
 mod remove;
+mod repair;
 mod replace;
 mod sort;
 mod spacing;
 
 pub use item::Item;
 pub use iter::Iter;
+pub use repair::DEFAULT_REACH;
 
 use std::collections::HashMap;
 
