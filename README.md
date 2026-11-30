@@ -10,7 +10,7 @@ Short lexicographic positions for ordered lists: moving an item writes one row.
 
 - Zero dependencies, no `unsafe`, nothing panics.
 - Positions are `Copy` values that never allocate.
-- The same positions as the JavaScript library, checked with more than 20,000 recorded operations.
+- The same positions as the JavaScript library, checked with more than 50,000 recorded operations.
 
 Staquia is a configurable, zero dependency, lexicographic **position** algorithm. It solves the reinsertion and sorting problem of long lists: every item stores a short string position, and sorting those strings gives the order of the list.
 
@@ -18,7 +18,7 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 To have a full detailed explanation you can go to the [documentation site](https://nona9614.github.io/staquia-js/#view=get-started&lang=rust), which opens with every example in Rust.
 
-This crate is the Rust version of the [staquia](https://nona9614.github.io/staquia-js/#view=get-started&lang=javascript) JavaScript library (0.6.0). For the same system and operations both create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 20,000 operations recorded with the JavaScript library and assert the same strings.
+This crate is the Rust version of the [staquia](https://nona9614.github.io/staquia-js/#view=get-started&lang=javascript) JavaScript library (0.7.0). For the same system and operations both create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
 
 - [Install](#install)
 - [Quick start](#quick-start)

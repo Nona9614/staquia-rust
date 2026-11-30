@@ -3,10 +3,15 @@
 Select a version below to view the changelog history:
 
 - [Unreleased](#unreleased)
-- [Staquia 0.2.0](#V0.2.0) **Current**
+- [Staquia 0.3.0](#V0.3.0) **Current**
+- [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
 
 ## Unreleased
+
+## V0.3.0
+
+The same positions as the JavaScript library 0.7.0.
 
 - Internal: the `Staquia` methods and the list accessors are split by concern into `structs/staquia/{create,noise,properties,forge,verify}.rs` and `lists/{access,selection,ends}.rs`, and the integration tests into folders (`tests/list/`, `tests/staquia/`, `tests/noise/`, `tests/cross_language/`, `tests/rust_list/`), every file under 300 lines. Same API and positions.
 - **Breaking: the presets and `Options::default()` have `lz = 20`** (was `15`): positions up to 25 characters, so `varchar(25)` columns. A gap takes 160 to 176 moves instead of 110 to 121 on the default system. `lz` is not part of the signature, so stored positions stay valid.
