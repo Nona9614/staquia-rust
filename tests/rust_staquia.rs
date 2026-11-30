@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use staquia::{CreateError, MAX_LENGTH, Options, Position, PositionError, Staquia};
+use staquia::{CreateError, MAX_LENGTH, Noise, Options, Position, PositionError, Staquia};
 
 fn system() -> Staquia {
     Staquia::create('!', 'a', 'z', 4, 12, 0.15).expect("valid system")
@@ -140,18 +140,28 @@ fn an_overflow_of_a_long_input_is_cut_after_the_first_extra_digit() {
 
 #[test]
 fn the_default_system_is_the_javascript_one() {
-    let system = Staquia::default();
+    let mut system = Staquia::default();
     assert_eq!(system.options(), Options::default());
     assert_eq!(system.base(), 1027);
+    assert_eq!(system.noise(), Noise::Low);
+    system.deterministic();
     assert_eq!(system.start().unwrap().to_string(), "ʰʰʰʰʰ!");
+    // `create` has no noise
     let same = Staquia::create('!', '\u{00B0}', '\u{04B1}', 5, 15, 0.15).unwrap();
-    assert_eq!(same, system);
+    assert_eq!(
+        same.options(),
+        Options {
+            noise: Noise::Off,
+            ..system.options()
+        }
+    );
 }
 
 #[test]
 fn create_with_options_changes_only_the_given_fields() {
     let system = Staquia::create_with_options(Options {
         ln: 6,
+        noise: Noise::Off,
         ..Options::default()
     })
     .unwrap();

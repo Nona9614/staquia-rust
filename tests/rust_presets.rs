@@ -2,16 +2,22 @@
 //! `staquia.spec.ts` (same names), plus `sets_are_validated` (the JavaScript `fromCharacters` doesn't validate).
 //! Rust and JavaScript create the same positions with them, see `tests/cross_language.rs`.
 
-use staquia::{CreateError, Options, PositionError, Staquia};
+use staquia::{CreateError, Noise, Options, PositionError, Staquia};
 
-/// Every preset with its name.
+/// A preset without its low noise, so its positions are the same on every run.
+fn deterministic(mut system: Staquia) -> Staquia {
+    system.deterministic();
+    system
+}
+
+/// Every preset with its name, without noise.
 fn presets() -> [(&'static str, Staquia); 5] {
     [
-        ("default", Staquia::default()),
-        ("alphabet", Staquia::alphabet()),
-        ("ascii", Staquia::ascii()),
-        ("url_safe", Staquia::url_safe()),
-        ("base36", Staquia::base36()),
+        ("default", deterministic(Staquia::default())),
+        ("alphabet", deterministic(Staquia::alphabet())),
+        ("ascii", deterministic(Staquia::ascii())),
+        ("url_safe", deterministic(Staquia::url_safe())),
+        ("base36", deterministic(Staquia::base36())),
     ]
 }
 
@@ -105,7 +111,14 @@ fn staquia_presets_string_order() {
 #[test]
 fn staquia_presets_consecutive_set() {
     let set = Staquia::from_characters(&"!abcdefghijklmnopqrstuvwxyz", 5, 15, 0.15).unwrap();
-    assert_eq!(set, Staquia::alphabet());
+    // `from_characters` has no noise, the preset has low noise
+    assert_eq!(
+        Staquia::create_with_options(Options {
+            noise: Noise::Off,
+            ..Options::alphabet()
+        }),
+        Ok(set)
+    );
     assert_eq!(set.options().characters, None);
     // Their positions are compatible
     let position = Staquia::alphabet().start().unwrap();
@@ -115,7 +128,7 @@ fn staquia_presets_consecutive_set() {
 
 #[test]
 fn staquia_presets_mismatch() {
-    let url = Staquia::url_safe();
+    let url = deterministic(Staquia::url_safe());
     let base36 = Staquia::base36();
     let position = url.start().unwrap();
     assert!(!base36.owns(&position));
@@ -126,6 +139,7 @@ fn staquia_presets_mismatch() {
     // The same set with other lengths is another system too
     let longer = Staquia::create_with_options(Options {
         ln: 6,
+        noise: Noise::Off,
         ..Options::url_safe()
     })
     .unwrap();

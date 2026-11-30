@@ -36,19 +36,23 @@
 // `Rejected` gives the values back on failure instead of boxing them
 #![allow(clippy::result_large_err)]
 
-mod algorithms;
-mod error;
-mod list;
-mod number;
-mod position;
-mod staquia;
+mod aggregates;
+mod enums;
+mod errors;
+mod lists;
+mod structs;
 #[cfg(test)]
 mod test_support;
+mod traits;
 
-pub use error::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
-pub use list::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
-pub use position::Position;
-pub use staquia::{Noise, Options, Staquia, default_random};
+pub use aggregates::noise::noise_seed;
+pub use enums::Noise;
+pub use errors::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
+pub use lists::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
+pub use structs::{Options, Position, Staquia};
+
+// The aggregates at the root of the crate, so the code says `crate::forger::start`
+use aggregates::{algorithms, composer, forger, lexicon, noise, number, spacer, verifier};
 
 /// The maximum length of a position (`ln + lz`) of any system.
 ///

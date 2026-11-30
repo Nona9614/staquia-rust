@@ -23,6 +23,7 @@ import Staquia, {
   CollisionRiskError,
 } from "../../../javascript/src/export.js";
 import type { IPosition, IPositionResult, IStaquiaOptions, LexicalError } from "../../../javascript/src/export.js";
+import { noiseSeed } from "../../../javascript/src/aggregates/noise/random.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -54,9 +55,9 @@ const SYSTEMS: FixtureSystem[] = [
   range("!", "a", "c", 3, 8, 0.1),
   range("!", "a", "z", 1, 31, 0),
   // The presets with sets, and a short custom set so its edges and threshold are reached
-  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 15, () => Staquia.ascii()),
-  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.urlSafe()),
-  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.base36()),
+  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 15, () => Staquia.ascii({ noise: "off" })),
+  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.urlSafe({ noise: "off" })),
+  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.base36({ noise: "off" })),
   set("0bcdfghjklmnpqrstvwxyz", 3, 8, () => Staquia.fromCharacters("0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1)),
 ];
 
@@ -347,15 +348,8 @@ for (const s of [0, 3, 5, 8, 10]) {
   }
 }
 
-// Noise (after the other fixtures, so their lines don't change): lists of noisy systems driven by a seeded
-// generator, reset at the start of each scenario with the seed written in every line
-const seeded = (seed: number) => () => {
-  seed |= 0;
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+// Noise (after the other fixtures, so their lines don't change): lists of noisy systems, the noise seeded with
+// `noiseSeed` (SplitMix64, the same in Rust) at the start of each scenario, with the seed written in every line
 const NOISY: [string, (options: IStaquiaOptions) => Staquia][] = [
   ["alphabet", (options) => Staquia.alphabet(options)],
   ["default", (options) => Staquia.default(options)],
@@ -373,7 +367,8 @@ for (const [name, create] of NOISY) {
   for (const noise of ["low", "high"] as const) {
     for (let scenario = 0; scenario < 3; scenario++) {
       const seed = 1000 + 97 * scenario + (noise === "high" ? 7 : 0) + 13 * name.length;
-      const system = create({ noise, random: seeded(seed) });
+      noiseSeed(seed);
+      const system = create({ noise });
       const list = new LexicalList<number, Task>(system);
       let counter = 1;
       const state = () => {

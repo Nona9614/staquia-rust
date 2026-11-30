@@ -1,7 +1,7 @@
 //! Helpers of the unit tests, the Rust version of the JavaScript `AlphabeticalDigits` mock: numbers written
 //! with the alphabet, `!` is `0`, `a` is `1` and `z` is `26` (a base 27 system).
 
-use crate::number::Digits;
+use crate::structs::Digits;
 
 /// The base of the alphabet.
 pub(crate) const BASE: i32 = 27;

@@ -1,8 +1,6 @@
 //! Replays the operations recorded with the JavaScript library (`tests/fixtures/generate.ts`) and asserts
 //! that Rust creates the same positions and the same list states.
 
-use std::cell::Cell;
-
 use staquia::{Item, LexicalError, LexicalList, Noise, Options, Position, PositionError, Staquia};
 
 /// The range systems of the fixtures, by index (the same as `SYSTEMS` in `generate.ts`); 7 to 10 are sets, see `system`.
@@ -16,12 +14,21 @@ const SYSTEMS: [(char, char, char, usize, usize, f64); 7] = [
     ('!', 'a', 'z', 1, 31, 0.0),
 ];
 
+/// A preset without noise.
+fn deterministic(options: Options) -> Staquia {
+    Staquia::create_with_options(Options {
+        noise: Noise::Off,
+        ..options
+    })
+    .expect("valid system")
+}
+
 fn system(index: &str) -> Staquia {
     match index.parse::<usize>().expect("system index") {
-        // The presets with sets, and a short custom set
-        7 => Staquia::ascii(),
-        8 => Staquia::url_safe(),
-        9 => Staquia::base36(),
+        // The presets with sets (without their low noise, like `generate.ts`), and a short custom set
+        7 => deterministic(Options::ascii()),
+        8 => deterministic(Options::url_safe()),
+        9 => deterministic(Options::base36()),
         10 => Staquia::from_characters(&"0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1).expect("valid system"),
         index => {
             let (zero, first, last, ln, lz, threshold) = SYSTEMS[index];
@@ -278,22 +285,6 @@ fn lists_match_javascript() {
     report(&failures, total);
 }
 
-thread_local! {
-    /// The state of the seeded generator of the noise (`seeded` in `generate.ts`).
-    static SEED: Cell<u32> = const { Cell::new(0) };
-}
-
-/// The same mulberry32 generator as `seeded` in `generate.ts`, so the noise has the same random numbers.
-fn seeded() -> f64 {
-    SEED.with(|seed| {
-        let state = seed.get().wrapping_add(0x6d2b_79f5);
-        seed.set(state);
-        let mut t = (state ^ (state >> 15)).wrapping_mul(1 | state);
-        t = (t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t))) ^ t;
-        f64::from(t ^ (t >> 14)) / 4_294_967_296.0
-    })
-}
-
 /// The noisy systems of `generate.ts` by name.
 fn noisy(name: &str, noise: &str) -> Staquia {
     let noise = match noise {
@@ -318,12 +309,7 @@ fn noisy(name: &str, noise: &str) -> Staquia {
         },
         other => panic!("unknown system {other}"),
     };
-    Staquia::create_with_options(Options {
-        noise,
-        random: seeded,
-        ..base
-    })
-    .expect("valid system")
+    Staquia::create_with_options(Options { noise, ..base }).expect("valid system")
 }
 
 #[test]
@@ -353,7 +339,7 @@ fn noise_matches_javascript() {
         let key = (name.to_owned(), noise.to_owned(), scenario.to_owned());
         if current != key {
             current = key;
-            SEED.with(|cell| cell.set(seed.parse::<i64>().expect("seed") as u32));
+            staquia::noise_seed(seed.parse::<u64>().expect("seed"));
             system = noisy(name, noise);
             list = LexicalList::new(system);
             high = None;

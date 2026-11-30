@@ -61,13 +61,15 @@ fn main() -> Result<(), staquia::Error<u32>> {
     let system = Staquia::alphabet();
     let mut list = LexicalList::new(system);
 
-    list.push(Task { id: 1, title: "Write", position: String::new() })?; // "mmmmm!"
-    list.push(Task { id: 2, title: "Review", position: String::new() })?; // "mmmmn!"
-    list.push(Task { id: 3, title: "Publish", position: String::new() })?; // "mmmmo!"
+    // Every new position ends with one random digit (the low noise of the presets)
+    list.push(Task { id: 1, title: "Write", position: String::new() })?; // "mmmmm" and a random digit
+    list.push(Task { id: 2, title: "Review", position: String::new() })?; // "mmmmn" and a random digit
+    list.push(Task { id: 3, title: "Publish", position: String::new() })?; // "mmmmo" and a random digit
 
     // Moves "Publish" between "Write" and "Review": only its position changes
-    let moved = list.move_to(&3, Some(&1), Some(&2))?;
-    assert_eq!(moved.value().position, "mmmmmn"); // save this one row
+    let moved = list.move_to(&3, Some(&1), Some(&2))?.value().position.clone(); // save this one row
+    let position = |id| list.find(&id).unwrap().value().position.clone();
+    assert!(position(1) < moved && moved < position(2));
     Ok(())
 }
 ```
@@ -265,7 +267,7 @@ The new positions are as short as possible, at most two digits longer than `N`. 
 
 ## Concurrent edits (noise)
 
-When two clients move an item into the same gap at the same time, both get the **same** position and the unique constraint of the database rejects one of the writes. With `noise` every new position ends with random digits, so both writes succeed:
+When two clients move an item into the same gap at the same time, both get the **same** position and the unique constraint of the database rejects one of the writes. With `noise` every new position ends with random digits, so both writes succeed. The default system and the presets have **low** noise; `Staquia::create` and `Staquia::from_characters` have none unless you pass it:
 
 ```rust
 use staquia::{Noise, Options, Staquia};
@@ -277,8 +279,8 @@ assert_eq!(system.start()?.len(), 7); // `N` and two random digits
 
 | Noise | Random digits | Collision odds of two clients (default system) | Moves into one gap (default system) |
 | --- | --- | --- | --- |
-| `Noise::Off` (default) | 0 | always the same position | 110 to 121 |
-| `Noise::Low` | 1 | 1 in 1,026 | 82 to 97 |
+| `Noise::Off` (`create`) | 0 | always the same position | 110 to 121 |
+| `Noise::Low` (presets) | 1 | 1 in 1,026 | 82 to 97 |
 | `Noise::High` | 2 | 1 in about a million | 75 to 88 |
 
 - The two items keep an arbitrary but **stable** order: the strings never change, so every client and every `ORDER BY` sees the same one.
@@ -286,7 +288,8 @@ assert_eq!(system.start()?.len(), 7); // `N` and two random digits
 - A collision needs the same gap, the same moment (before the clients see each other's writes) and the same random digits: with `k` clients about `k(k-1)/2 / (base^(r-1) * (base-1))`. Systems with a small base have higher odds (`alphabet` with `High`: 1 in 702), and the unique constraint catches the rest: that client retries.
 - The digits are taken from `lz` (so fewer moves fit into the same gap, measured above), which must leave 2 for the order (`lz >= digits + 2`, otherwise `CreateError::Noise`). When they don't fit whole a `PositionError::CollisionRisk` is returned with the valid position (after the threshold, before the overflow): `repair` the list.
 - Only `start`, `next`, `previous` and `core` (and so `push`, `unshift` and `move_to`) are noisy. `rebalance`, `sort_by`, `set`, `set_untrusted` and `repair` stay deterministic.
-- The random source is `Options::random`, a `fn() -> f64` from `0` to `1`: `staquia::default_random` (the standard library's `RandomState`, no dependencies) or, for example, a seeded generator in tests.
+- `system.deterministic()` turns the noise off until `system.noisy()`, and `system.is_collision_risk(&position)` tells whether the random digits no longer fit whole after a position.
+- The random digits come from **SplitMix64**, the same generator as the JavaScript library, one state per thread seeded once from the operating system (the standard library's `RandomState` keys, no dependencies), so you never need to seed it. For the same digits on every run, in tests, call `staquia::noise_seed(42)`: the same seed gives the same positions in both languages. On WebAssembly in a browser, call it once with a seed from `crypto.getRandomValues`. Never give every client the same seed (a constant or the clock), or they all draw the same digits.
 
 ## Differences with JavaScript
 
@@ -297,7 +300,7 @@ The logic and the positions are the same; the API follows Rust conventions:
 - `Staquia::from_digits(&[u16])` instead of `from(IDigits)`, the digits most significant first.
 - `move_to` instead of `move` (a keyword), `sort_by` with a comparison of your values, `iter()` instead of `toArray()`, `at(usize)`.
 - `repair(&id)` and `repair_with(&id, reach)` instead of the optional `reach` of `repair(id, reach?)`, and `staquia::DEFAULT_REACH` instead of `LexicalList.DEFAULT_REACH`. `repair` returns the affected items only, like JavaScript's.
-- `Options { noise: Noise::High, random, .. }` instead of `{ noise: "high", random }`. `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`); JavaScript doesn't validate it.
+- `Options { noise: Noise::High, .. }` instead of `{ noise: "high" }`, and `staquia::noise_seed(u64)` instead of `noiseSeed(seed?)` (no argument in JavaScript takes a new seed from the platform). `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`); JavaScript doesn't validate it.
 - `delete` gives the value back. `set` and `set_untrusted` are two methods instead of the `untrusted` option.
 - `sort_by` and `rebalance` work like JavaScript's `sort` and `rebalance` (0.5.1 and later): all or nothing, the room for every position is verified first, so a failure leaves the list unchanged.
 - Ids can't be `null`, so there is no invalid id error, and the list can't contain a cycle, so there is no map overflow error.
