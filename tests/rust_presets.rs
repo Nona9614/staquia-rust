@@ -60,6 +60,20 @@ fn staquia_presets_start() {
     );
 }
 
+#[test]
+fn staquia_presets_lengths() {
+    for (name, system) in presets() {
+        assert_eq!(
+            (system.ln(), system.lz(), system.max_length()),
+            (5, 20, 25),
+            "{name}"
+        );
+        // ceil(0.85 × 25) = 22
+        assert_eq!(system.threshold_length(), 22, "{name}");
+    }
+    assert_eq!(Options::default().lz, 20);
+}
+
 /// The strings of the positions must sort exactly as the positions, whatever the system: a database compares the
 /// strings, the library compares the digits.
 #[test]
@@ -110,7 +124,7 @@ fn staquia_presets_string_order() {
 
 #[test]
 fn staquia_presets_consecutive_set() {
-    let set = Staquia::from_characters(&"!abcdefghijklmnopqrstuvwxyz", 5, 15, 0.15).unwrap();
+    let set = Staquia::from_characters(&"!abcdefghijklmnopqrstuvwxyz", 5, 20, 0.15).unwrap();
     // `from_characters` has no noise, the preset has low noise
     assert_eq!(
         Staquia::create_with_options(Options {

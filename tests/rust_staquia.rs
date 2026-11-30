@@ -147,7 +147,7 @@ fn the_default_system_is_the_javascript_one() {
     system.deterministic();
     assert_eq!(system.start().unwrap().to_string(), "ʰʰʰʰʰ!");
     // `create` has no noise
-    let same = Staquia::create('!', '\u{00B0}', '\u{04B1}', 5, 15, 0.15).unwrap();
+    let same = Staquia::create('!', '\u{00B0}', '\u{04B1}', 5, 20, 0.15).unwrap();
     assert_eq!(
         same.options(),
         Options {
@@ -165,7 +165,7 @@ fn create_with_options_changes_only_the_given_fields() {
         ..Options::default()
     })
     .unwrap();
-    assert_eq!((system.ln(), system.lz(), system.max_length()), (6, 15, 21));
+    assert_eq!((system.ln(), system.lz(), system.max_length()), (6, 20, 26));
     assert_eq!(system.start().unwrap().to_string(), "ʰʰʰʰʰʰ!");
 }
 

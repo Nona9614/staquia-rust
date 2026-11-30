@@ -94,7 +94,7 @@ use staquia::{Options, Staquia};
 let alphabet = Staquia::create('!', 'a', 'z', 5, 15, 0.15)?;
 
 // The default system, the same one as `Staquia.default()` in JavaScript:
-// "!", from "°" (U+00B0) to "ұ" (U+04B1), base 1027, ln = 5, lz = 15, threshold 0.15
+// "!", from "°" (U+00B0) to "ұ" (U+04B1), base 1027, ln = 5, lz = 20, threshold 0.15, low noise
 let system = Staquia::default();
 
 // Only some options changed
@@ -137,7 +137,7 @@ assert_eq!(system.start()?.to_string(), "nnnnn0");
 # Ok::<(), staquia::Error>(())
 ```
 
-**Why 32.** The JavaScript library has no fixed limit, but a Rust `Position` keeps its digits in a fixed array (32 digits, plus one so an overflow error can show the position that caused it), so it is a `Copy` value (88 bytes) that never allocates. 32 is more than lists need: the default system uses 20 (`ln = 5`, `lz = 15`), `N` stacks about 5.7 × 10¹⁴ items in each direction, and a longer `Z` only allows more moves into the same gap (121 with 20 digits, 242 with 32) before the list has to be rebalanced, which happens with any limit. Longer positions also cost space in the database and its index (up to 3 bytes per digit in UTF-8).
+**Why 32.** The JavaScript library has no fixed limit, but a Rust `Position` keeps its digits in a fixed array (32 digits, plus one so an overflow error can show the position that caused it), so it is a `Copy` value (88 bytes) that never allocates. 32 is more than lists need: the default system uses 25 (`ln = 5`, `lz = 20`), `N` stacks about 5.7 × 10¹⁴ items in each direction, and a longer `Z` only allows more moves into the same gap (176 with 25 digits, 242 with 32) before the list has to be rebalanced, which happens with any limit. Longer positions also cost space in the database and its index (up to 3 bytes per digit in UTF-8).
 
 ## Positions
 
@@ -279,9 +279,9 @@ assert_eq!(system.start()?.len(), 7); // `N` and two random digits
 
 | Noise | Random digits | Collision odds of two clients (default system) | Moves into one gap (default system) |
 | --- | --- | --- | --- |
-| `Noise::Off` (`create`) | 0 | always the same position | 110 to 121 |
-| `Noise::Low` (presets) | 1 | 1 in 1,026 | 82 to 97 |
-| `Noise::High` | 2 | 1 in about a million | 75 to 88 |
+| `Noise::Off` (`create`) | 0 | always the same position | 160 to 176 |
+| `Noise::Low` (presets) | 1 | 1 in 1,026 | about 100 to 158 |
+| `Noise::High` | 2 | 1 in about a million | about 98 to 150 |
 
 - The two items keep an arbitrary but **stable** order: the strings never change, so every client and every `ORDER BY` sees the same one.
 - Positions still sort as **plain strings** (`COLLATE "C"`): the random digits never make a position pass its neighbor, and a position never ends with the zero.
@@ -289,7 +289,16 @@ assert_eq!(system.start()?.len(), 7); // `N` and two random digits
 - The digits are taken from `lz` (so fewer moves fit into the same gap, measured above), which must leave 2 for the order (`lz >= digits + 2`, otherwise `CreateError::Noise`). When they don't fit whole a `PositionError::CollisionRisk` is returned with the valid position (after the threshold, before the overflow): `repair` the list.
 - Only `start`, `next`, `previous` and `core` (and so `push`, `unshift` and `move_to`) are noisy. `rebalance`, `sort_by`, `set`, `set_untrusted` and `repair` stay deterministic.
 - `system.deterministic()` turns the noise off until `system.noisy()`, and `system.is_collision_risk(&position)` tells whether the random digits no longer fit whole after a position.
-- The random digits come from **SplitMix64**, the same generator as the JavaScript library, one state per thread seeded once from the operating system (the standard library's `RandomState` keys, no dependencies), so you never need to seed it. For the same digits on every run, in tests, call `staquia::noise_seed(42)`: the same seed gives the same positions in both languages. On WebAssembly in a browser, call it once with a seed from `crypto.getRandomValues`. Never give every client the same seed (a constant or the clock), or they all draw the same digits.
+- The random digits come from the built-in randomizer, see below.
+
+### The randomizer
+
+The random digits come from **SplitMix64**, built into the crate (no trait, generic or option to replace it, no dependency), the same generator as the JavaScript library:
+
+- **Enough for the noise, not for secrets.** It is not a cryptographic generator and doesn't need to be: positions are not secrets, the noise only has to make two clients draw different digits. SplitMix64 has 64 bits of state, passes the BigCrush statistical tests and needs a few integer operations per digit.
+- **One state per thread**, seeded once from the operating system (the keys of the standard library's `RandomState`), so you never need to seed it, and `Staquia` stays a `Copy` value whose methods take `&self`.
+- **The same in both languages:** `staquia::noise_seed(42)` seeds the current thread, and gives the same digits on every run and the same positions as JavaScript's `noiseSeed(42)`, for tests. On WebAssembly in a browser, call it once with a seed from `crypto.getRandomValues`.
+- Never give every client the same seed (a constant or the clock), or they all draw the same digits and collide again.
 
 ## Differences with JavaScript
 

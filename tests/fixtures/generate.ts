@@ -55,9 +55,9 @@ const SYSTEMS: FixtureSystem[] = [
   range("!", "a", "c", 3, 8, 0.1),
   range("!", "a", "z", 1, 31, 0),
   // The presets with sets, and a short custom set so its edges and threshold are reached
-  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 15, () => Staquia.ascii({ noise: "off" })),
-  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.urlSafe({ noise: "off" })),
-  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 15, () => Staquia.base36({ noise: "off" })),
+  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 20, () => Staquia.ascii({ noise: "off" })),
+  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.urlSafe({ noise: "off" })),
+  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.base36({ noise: "off" })),
   set("0bcdfghjklmnpqrstvwxyz", 3, 8, () => Staquia.fromCharacters("0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1)),
 ];
 

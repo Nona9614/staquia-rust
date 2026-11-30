@@ -45,7 +45,7 @@ pub struct Options {
 
 impl Default for Options {
     /// The default system: the zero `!`, the digits from `°` (`U+00B0`) to `ұ` (`U+04B1`), a base `1027`
-    /// system, with `ln = 5`, `lz = 15`, a threshold of `0.15` and low noise.
+    /// system, with `ln = 5`, `lz = 20`, a threshold of `0.15` and low noise.
     fn default() -> Self {
         Self {
             zero: '!',
@@ -53,7 +53,7 @@ impl Default for Options {
             last: '\u{04B1}',
             characters: None,
             ln: 5,
-            lz: 15,
+            lz: 20,
             threshold: 0.15,
             noise: Noise::Low,
         }
@@ -70,7 +70,7 @@ const URL_SAFE: &str = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqr
 const BASE36: &str = "0123456789abcdefghijklmnopqrstuvwxyz";
 
 impl Options {
-    /// The options of a preset: its characters with the default lengths (`ln = 5`, `lz = 15`, threshold `0.15`) and
+    /// The options of a preset: its characters with the default lengths (`ln = 5`, `lz = 20`, threshold `0.15`) and
     /// low noise.
     const fn preset(
         zero: char,
@@ -84,7 +84,7 @@ impl Options {
             last,
             characters,
             ln: 5,
-            lz: 15,
+            lz: 20,
             threshold: 0.15,
             noise: Noise::Low,
         }
