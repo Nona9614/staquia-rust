@@ -18,8 +18,8 @@ Select a version below to view the changelog history:
 - **Breaking:** the default system and the presets (`Staquia::default()`, `alphabet()`, `ascii()`, `url_safe()`, `base36()` and their `Options`) have **low noise**: their new positions end with one random digit. `Staquia::create` and `Staquia::from_characters` have none. For the previous positions write `Options { noise: Noise::Off, ..Options::alphabet() }` or call `deterministic()`.
 - **Breaking:** `Options` has the new `noise` field (use `..Options::default()` to fill it), and `PositionError` and `CreateError` have new variants.
 - Internal: the crate is laid out like the JavaScript library (`aggregates/`, `structs/`, `traits/`, `enums/`), with the number system holding the state and the forgers (`Deterministic`, `Noisy`) swapped through a `Forger` trait without `dyn`.
-- `noise.tsv`: Rust replays 7,323 noisy operations recorded with JavaScript (seeded with `noiseSeed`), with the same positions.
-- The cross-language fixtures have 3 more scenarios per system that exhaust gaps and repair them: Rust replays 12,650 list operations (760 of them `repair`) recorded with JavaScript.
+- `noise.tsv`: Rust replays 7,334 noisy operations recorded with JavaScript (seeded with `noiseSeed`), with the same positions.
+- The cross-language fixtures have 3 more scenarios per system that exhaust gaps and repair them: Rust replays 12,712 list operations (771 of them `repair`) and 33,229 position operations recorded with JavaScript.
 
 ## V0.2.0
 
