@@ -324,11 +324,11 @@ cargo test
 ```
 
 The 219 tests of the JavaScript library are ported with the same names: the ones of the internal numbers and
-algorithms (`number.test.ts`, `algorithms.test.ts`, `composer.test.ts`, `forger.test.ts`) are unit tests inside
-`src/`, `staquia.spec.ts` is `tests/staquia.rs` (its presets group is `tests/rust_presets.rs`) and `lexical-list.spec.ts` is `tests/list.rs`. The tests of the
-Rust-only API are in `tests/rust_*.rs`.
+algorithms (`number/`, `algorithms/`, `composer.test.ts`, `forger/`) are unit tests inside `src/`, the `staquia/` specs
+are `tests/staquia/` (its presets are `tests/rust_presets.rs`) and the `lexical-list/` specs are `tests/list/`, one file per group of tests. The tests of the
+Rust-only API are in `tests/rust_*`.
 
-`tests/cross_language.rs` replays the operations recorded in `tests/fixtures/*.tsv` with the JavaScript library. These fixtures (1.5 MB) are only in the repository, not in the published crate, whose other tests still run with `cargo test`. To record them again, from the `javascript/` folder of the staquia repository:
+`tests/cross_language/` replays the operations recorded in `tests/fixtures/*.tsv` with the JavaScript library. These fixtures (1.5 MB) are only in the repository, not in the published crate, whose other tests still run with `cargo test`. To record them again, from the `javascript/` folder of the staquia repository:
 
 ```bash
 node_modules/.bin/tsx ../rust/tests/fixtures/generate.ts

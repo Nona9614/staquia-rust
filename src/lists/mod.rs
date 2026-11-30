@@ -1,6 +1,7 @@
 //! A list that keeps the order of your values and their positions in sync.
 
 mod access;
+mod ends;
 mod insert;
 mod item;
 mod iter;
@@ -8,6 +9,7 @@ mod relocate;
 mod remove;
 mod repair;
 mod replace;
+mod selection;
 mod sort;
 mod spacing;
 

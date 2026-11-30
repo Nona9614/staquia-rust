@@ -1,6 +1,6 @@
 //! The presets and the systems from a set of characters: the port of the "presets" group of the JavaScript
-//! `staquia.spec.ts` (same names), plus `sets_are_validated` (the JavaScript `fromCharacters` doesn't validate).
-//! Rust and JavaScript create the same positions with them, see `tests/cross_language.rs`.
+//! `staquia/presets.spec.ts` (same names), plus `sets_are_validated` (the JavaScript `fromCharacters` doesn't validate).
+//! Rust and JavaScript create the same positions with them, see `tests/cross_language/`.
 
 use staquia::{CreateError, Noise, Options, PositionError, Staquia};
 

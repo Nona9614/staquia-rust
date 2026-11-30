@@ -1,4 +1,4 @@
-//! The port of the JavaScript `tests/specs/unit-tests/number.test.ts` (30 tests).
+//! The port of the JavaScript `tests/specs/unit-tests/number/` (30 tests).
 
 use core::cmp::Ordering;
 

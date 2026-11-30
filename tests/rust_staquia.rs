@@ -1,5 +1,5 @@
 //! The Rust-only API of `Staquia` and `Position` (validation, options, `Hash`, `Copy`), complementing the
-//! port of the JavaScript `staquia.spec.ts` in `staquia.rs`.
+//! port of the JavaScript `staquia/` specs in `tests/staquia/`.
 
 use std::collections::HashSet;
 

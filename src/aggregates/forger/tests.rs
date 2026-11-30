@@ -1,5 +1,5 @@
 //! The port of the JavaScript `tests/specs/integration-tests/composer.test.ts` (4 tests) and
-//! `tests/specs/integration-tests/forger.test.ts` (9 tests), which test the internal functions.
+//! `tests/specs/integration-tests/forger/` (9 tests), which test the internal functions.
 
 use super::{compose, forge};
 use crate::Position;

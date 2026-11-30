@@ -1,5 +1,5 @@
 //! The port of the JavaScript `tests/specs/unit-tests/algorithms.test.ts` (1 test) and
-//! `tests/specs/integration-tests/algorithms.test.ts` (27 tests).
+//! `tests/specs/integration-tests/algorithms/` (27 tests).
 
 use super::{after, before, between, clean, diverge, substract};
 use crate::structs::Digits;
