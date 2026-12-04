@@ -305,6 +305,27 @@ The random digits come from **SplitMix64**, built into the crate (no trait, gene
 - **The same in both languages:** `staquia::noise_seed(42)` seeds the current thread, and gives the same digits on every run and the same positions as JavaScript's `noiseSeed(42)`, for tests. On WebAssembly in a browser, call it once with a seed from `crypto.getRandomValues`.
 - Never give every client the same seed (a constant or the clock), or they all draw the same digits and collide again.
 
+## Traits
+
+Like the JavaScript and C# libraries, a system implements traits, so your code can depend on what it uses and swap the system (a fake or a wrapper in your tests): `Forger` (`start`, `next`, `previous`, `core`, `forge`, `from_digits`), `Spacer` (`spread`, `stack_room`), `OverflowVerifier` (`has_overflow`, `is_threshold_reached`) and `ConfigurableNoise` (`noisy`, `deterministic`). The methods of `Staquia` work without importing them.
+
+```rust
+use staquia::{Forger, Position, PositionError, Staquia};
+
+// Depends on the trait only: the system in production, anything that implements it in a test
+fn between(forger: &impl Forger, before: &Position, after: &Position) -> Result<String, PositionError> {
+    Ok(forger.core(before, after)?.to_string())
+}
+
+let mut system = Staquia::alphabet();
+system.deterministic();
+let start = system.start()?;
+println!("{}", between(&system, &start, &system.next(&start)?)?); // "mmmmmn"
+# Ok::<(), staquia::Error>(())
+```
+
+The list has no traits: it is one concrete collection, like `Vec`, and your values already plug into it through `Item`.
+
 ## Differences with JavaScript
 
 The logic and the positions are the same; the API follows Rust conventions:

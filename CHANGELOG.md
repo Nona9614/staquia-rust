@@ -2,14 +2,18 @@
 
 Select a version below to view the changelog history:
 
-- [Unreleased](#unreleased)
-- [Staquia 0.3.1](#V0.3.1) **Current**
+- [Staquia 0.4.0](#V0.4.0) **Current**
+- [Staquia 0.3.1](#V0.3.1)
 - [Staquia 0.3.0](#V0.3.0)
 - [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
 
-## Unreleased
+## V0.4.0
 
+The same positions as 0.3.1, the JavaScript library 0.8.0, the Python package 0.1.1 and the C# package 0.2.0.
+
+- **Traits, like the JavaScript and C# interfaces:** `Staquia` implements `Forger` (`start`, `next`, `previous`, `core`, `forge`, `from_digits`), `Spacer` (`spread`, `stack_room`), `OverflowVerifier` (`has_overflow`, `is_threshold_reached`) and `ConfigurableNoise` (`noisy`, `deterministic`), so code can be generic over them and swap the system. The methods still work without importing the traits.
+- `Staquia::spread` and `Staquia::stack_room` are public, like in JavaScript and C#.
 - The README and the crate documentation (docs.rs) show the Staquia icon, as its logo and favicon.
 
 ## V0.3.1

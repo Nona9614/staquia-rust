@@ -55,6 +55,7 @@ pub use enums::Noise;
 pub use errors::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
 pub use lists::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
 pub use structs::{Options, Position, Staquia};
+pub use traits::{ConfigurableNoise, Forger, OverflowVerifier, Spacer};
 
 // The aggregates at the root of the crate, so the code says `crate::forger::start`
 use aggregates::{algorithms, composer, forger, lexicon, noise, number, spacer, verifier};

@@ -6,6 +6,8 @@ mod noise;
 mod options;
 mod presets;
 mod properties;
+mod space;
+mod traits;
 mod verify;
 
 pub use options::Options;

@@ -5,13 +5,13 @@ use crate::errors::PositionError;
 use crate::forger::{core, next, previous, start};
 use crate::noise;
 use crate::structs::NumberSystem;
-use crate::traits::Forger;
+use crate::traits::SystemForger;
 
 /// The forger with noise: the functions of the `forger` aggregate with the random digits of the `noise` aggregate
 /// (JavaScript `entities/noisy-forger`).
 pub(crate) struct Noisy;
 
-impl Forger for Noisy {
+impl SystemForger for Noisy {
     fn start(&self, system: &NumberSystem) -> Result<Position, PositionError> {
         noise::jitter(system, start(system))
     }

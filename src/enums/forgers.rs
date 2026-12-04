@@ -4,7 +4,7 @@ use crate::Position;
 use crate::errors::PositionError;
 use crate::structs::NumberSystem;
 use crate::structs::{Deterministic, Noisy};
-use crate::traits::Forger;
+use crate::traits::SystemForger;
 
 /// The forger in use by a system, without `dyn`: a `match` dispatches to [`Deterministic`](crate::structs::Deterministic) or [`Noisy`](crate::structs::Noisy).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,7 +13,7 @@ pub(crate) enum Forgers {
     Noisy,
 }
 
-impl Forger for Forgers {
+impl SystemForger for Forgers {
     fn start(&self, system: &NumberSystem) -> Result<Position, PositionError> {
         match self {
             Self::Deterministic => Deterministic.start(system),

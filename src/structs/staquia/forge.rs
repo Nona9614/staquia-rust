@@ -5,7 +5,7 @@ use crate::Position;
 use crate::errors::PositionError;
 use crate::forger;
 use crate::lexicon;
-use crate::traits::Forger;
+use crate::traits::SystemForger;
 
 impl Staquia {
     /// Creates a position from its digits (`N` followed by `Z`, the most significant first), the inverse
