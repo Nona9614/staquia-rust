@@ -28,7 +28,7 @@ impl<T: Item> LexicalList<T> {
     /// assert_eq!(first.value().position, "mmmmm!"); // the value has its position, save it
     ///
     /// list.push(task(2))?;
-    /// assert_eq!(list.last().unwrap().value().position, "mmmmn!");
+    /// assert_eq!(list.last().map(|item| item.value().position.as_str()), Some("mmmmn!"));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     ///
@@ -89,7 +89,7 @@ impl<T: Item> LexicalList<T> {
     ///
     /// let item = list.unshift(task(2))?;
     /// assert_eq!(item.value().position, "mmmml!");
-    /// assert_eq!(list.first().unwrap().id(), &2);
+    /// assert_eq!(list.first().map(|item| item.id()), Some(&2));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     ///

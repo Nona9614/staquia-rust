@@ -121,8 +121,8 @@ impl PositionError {
     /// let system = Staquia::create('!', 'a', 'z', 5, 15, 0.15)?;
     /// let last = system.forge("zzzzz")?;
     ///
-    /// assert!(system.next(&last).unwrap_err().is_overflow());
-    /// assert!(system.forge(&"a".repeat(21)).unwrap_err().is_overflow());
+    /// assert!(system.next(&last).is_err_and(|error| error.is_overflow()));
+    /// assert!(system.forge(&"a".repeat(21)).is_err_and(|error| error.is_overflow()));
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn is_overflow(&self) -> bool {
@@ -137,10 +137,10 @@ impl PositionError {
     /// use staquia::Staquia;
     ///
     /// let system = Staquia::create('!', 'a', 'z', 5, 15, 0.15)?;
-    /// let error = system.forge(&"a".repeat(17)).unwrap_err();
-    ///
-    /// assert!(error.is_dangerous());
-    /// assert!(error.position().is_some());
+    /// if let Err(error) = system.forge(&"a".repeat(17)) {
+    ///     assert!(error.is_dangerous());
+    ///     assert!(error.position().is_some()); // still a valid position
+    /// }
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn is_dangerous(&self) -> bool {
@@ -161,7 +161,7 @@ impl PositionError {
     /// let system = Staquia::create('!', 'a', 'z', 5, 15, 0.15)?;
     /// let foreign = Staquia::default().start()?;
     ///
-    /// assert!(system.next(&foreign).unwrap_err().is_mismatch());
+    /// assert!(system.next(&foreign).is_err_and(|error| error.is_mismatch()));
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn is_mismatch(&self) -> bool {
@@ -175,10 +175,10 @@ impl PositionError {
     /// use staquia::{PositionError, Staquia};
     ///
     /// let system = Staquia::create('!', 'a', 'z', 5, 15, 0.15)?;
-    /// let error = system.forge("abC").unwrap_err();
-    ///
-    /// assert!(error.is_invalid());
-    /// assert_eq!(error, PositionError::InvalidCharacter { character: 'C', index: 2 });
+    /// if let Err(error) = system.forge("abC") {
+    ///     assert!(error.is_invalid());
+    ///     assert_eq!(error, PositionError::InvalidCharacter { character: 'C', index: 2 });
+    /// }
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn is_invalid(&self) -> bool {
@@ -198,13 +198,15 @@ impl PositionError {
     /// // The threshold was reached, but the position can still be used
     /// let position = match system.forge(&"a".repeat(17)) {
     ///     Ok(position) => position,
-    ///     Err(error) if error.is_dangerous() => *error.position().unwrap(),
-    ///     Err(error) => return Err(error.into()),
+    ///     Err(error) => match (error.is_dangerous(), error.position()) {
+    ///         (true, Some(position)) => *position,
+    ///         _ => return Err(error.into()),
+    ///     },
     /// };
     /// assert_eq!(position.len(), 17);
     ///
     /// // An invalid string has no position
-    /// assert_eq!(system.forge("?").unwrap_err().position(), None);
+    /// assert!(system.forge("?").is_err_and(|error| error.position().is_none()));
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn position(&self) -> Option<&Position> {

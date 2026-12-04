@@ -64,7 +64,7 @@ impl<T: Item> LexicalList<T> {
 ///
 /// let mut iter = list.iter();
 /// assert_eq!(iter.len(), 2);
-/// assert_eq!(iter.next().unwrap().id(), &1);
+/// assert_eq!(iter.next().map(|item| item.id()), Some(&1));
 /// # Ok::<(), staquia::Error<u32>>(())
 /// ```
 pub struct Iter<'a, T: Item> {

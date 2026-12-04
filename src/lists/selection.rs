@@ -22,7 +22,7 @@ impl<T: Item> LexicalList<T> {
     /// assert!(list.selected().is_none());
     ///
     /// list.select(&1);
-    /// assert_eq!(list.selected().unwrap().id(), &1);
+    /// assert_eq!(list.selected().map(|item| item.id()), Some(&1));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn selected(&self) -> Option<&LexicalItem<T>> {

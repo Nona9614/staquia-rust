@@ -35,9 +35,8 @@ impl Staquia {
     /// assert!(!system.is_threshold_reached(&system.start()?));
     ///
     /// // A position at the threshold is still created, inside the error
-    /// let error = system.forge(&"a".repeat(17)).unwrap_err();
-    /// let position = error.position().copied().unwrap();
-    /// assert!(system.is_threshold_reached(&position));
+    /// let reached = system.forge(&"a".repeat(17)).err().and_then(|error| error.position().copied());
+    /// assert_eq!(reached.map(|position| system.is_threshold_reached(&position)), Some(true));
     /// # Ok::<(), staquia::Error>(())
     /// ```
     pub fn is_threshold_reached(&self, position: &Position) -> bool {

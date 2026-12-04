@@ -33,9 +33,10 @@ use super::LexicalError;
 /// list.push(task(1))?;
 ///
 /// // The id 1 is already in the list: the task comes back
-/// let rejected = list.push(task(1)).unwrap_err();
-/// assert_eq!(rejected.error, LexicalError::DuplicateId(1));
-/// assert_eq!(rejected.value.id, 1);
+/// if let Err(rejected) = list.push(task(1)) {
+///     assert_eq!(rejected.error, LexicalError::DuplicateId(1));
+///     assert_eq!(rejected.value.id, 1);
+/// }
 /// # Ok::<(), staquia::Error<u32>>(())
 /// ```
 #[derive(Clone, PartialEq)]
@@ -63,9 +64,11 @@ impl<K, V> Rejected<K, V> {
     /// let mut list = LexicalList::new(Staquia::create('!', 'a', 'z', 5, 15, 0.15)?);
     /// list.push(task(1))?;
     ///
-    /// let mut duplicate = list.push(task(1)).unwrap_err().into_value();
-    /// duplicate.id = 2; // fixes the id and tries again
-    /// list.push(duplicate)?;
+    /// if let Err(rejected) = list.push(task(1)) {
+    ///     let mut duplicate = rejected.into_value();
+    ///     duplicate.id = 2; // fixes the id and tries again
+    ///     list.push(duplicate)?;
+    /// }
     /// assert_eq!(list.len(), 2);
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```

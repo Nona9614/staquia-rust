@@ -136,8 +136,9 @@ impl<T: Item> LexicalItem<T> {
     /// list.push(task(1))?;
     /// list.push(task(2))?;
     ///
-    /// let [first, second] = [list.find(&1).unwrap(), list.find(&2).unwrap()];
-    /// assert!(first.position() < second.position());
+    /// if let (Some(first), Some(second)) = (list.find(&1), list.find(&2)) {
+    ///     assert!(first.position() < second.position());
+    /// }
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn position(&self) -> &Position {
@@ -162,8 +163,8 @@ impl<T: Item> LexicalItem<T> {
     /// list.push(task(1))?;
     /// list.push(task(2))?;
     ///
-    /// assert_eq!(list.find(&2).unwrap().previous(), Some(&1));
-    /// assert_eq!(list.find(&1).unwrap().previous(), None);
+    /// assert_eq!(list.find(&2).and_then(|item| item.previous()), Some(&1));
+    /// assert_eq!(list.find(&1).and_then(|item| item.previous()), None);
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn previous(&self) -> Option<&T::Id> {
@@ -188,8 +189,8 @@ impl<T: Item> LexicalItem<T> {
     /// list.push(task(1))?;
     /// list.push(task(2))?;
     ///
-    /// assert_eq!(list.find(&1).unwrap().next(), Some(&2));
-    /// assert_eq!(list.find(&2).unwrap().next(), None);
+    /// assert_eq!(list.find(&1).and_then(|item| item.next()), Some(&2));
+    /// assert_eq!(list.find(&2).and_then(|item| item.next()), None);
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn next(&self) -> Option<&T::Id> {

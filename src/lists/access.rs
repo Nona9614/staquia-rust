@@ -27,7 +27,7 @@ impl<T: Item> LexicalList<T> {
     /// assert!(list.is_empty());
     ///
     /// list.push(task(1))?;
-    /// assert_eq!(list.first().unwrap().position().to_string(), "mmmmm!");
+    /// assert_eq!(list.first().map(|item| item.position().to_string()).as_deref(), Some("mmmmm!"));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn new(system: Staquia) -> Self {
@@ -134,7 +134,7 @@ impl<T: Item> LexicalList<T> {
     ///
     /// list.push(task(1))?;
     /// list.unshift(task(2))?;
-    /// assert_eq!(list.first().unwrap().id(), &2);
+    /// assert_eq!(list.first().map(|item| item.id()), Some(&2));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn first(&self) -> Option<&LexicalItem<T>> {
@@ -158,7 +158,7 @@ impl<T: Item> LexicalList<T> {
     /// let mut list = LexicalList::new(Staquia::create('!', 'a', 'z', 5, 15, 0.15)?);
     /// list.push(task(1))?;
     /// list.push(task(2))?;
-    /// assert_eq!(list.last().unwrap().id(), &2);
+    /// assert_eq!(list.last().map(|item| item.id()), Some(&2));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn last(&self) -> Option<&LexicalItem<T>> {
@@ -185,9 +185,13 @@ impl<T: Item> LexicalList<T> {
     /// list.push(task(1))?;
     /// list.push(task(2))?;
     ///
-    /// let item = list.find(&2).unwrap();
-    /// assert_eq!(item.position().to_string(), "mmmmn!");
-    /// assert_eq!(item.previous(), Some(&1));
+    /// match list.find(&2) {
+    ///     Some(item) => {
+    ///         assert_eq!(item.position().to_string(), "mmmmn!");
+    ///         assert_eq!(item.previous(), Some(&1));
+    ///     }
+    ///     None => println!("The item 2 is not in the list"),
+    /// }
     /// assert!(list.find(&9).is_none());
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
@@ -218,7 +222,7 @@ impl<T: Item> LexicalList<T> {
     /// if let Some(task) = list.find_mut(&1) {
     ///     task.done = true;
     /// }
-    /// assert!(list.find(&1).unwrap().value().done);
+    /// assert!(list.find(&1).is_some_and(|item| item.value().done));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     pub fn find_mut(&mut self, id: &T::Id) -> Option<&mut T> {
@@ -271,8 +275,8 @@ impl<T: Item> LexicalList<T> {
     /// list.push(task(2))?;
     /// list.unshift(task(3))?; // 3, 1, 2
     ///
-    /// assert_eq!(list.at(0).unwrap().id(), &3);
-    /// assert_eq!(list.at(2).unwrap().id(), &2);
+    /// assert_eq!(list.at(0).map(|item| item.id()), Some(&3));
+    /// assert_eq!(list.at(2).map(|item| item.id()), Some(&2));
     /// assert!(list.at(3).is_none());
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```

@@ -117,7 +117,7 @@ impl<T: Item> LexicalList<T> {
     ///
     /// let affected: Vec<u32> = list.rebalance()?.iter().map(|item| item.value().id).collect();
     /// assert_eq!(affected, [3, 2]);
-    /// assert_eq!(list.find(&3).unwrap().position().to_string(), "mmmmn!"); // short again, same order
+    /// assert_eq!(list.find(&3).map(|item| item.position().to_string()).as_deref(), Some("mmmmn!")); // short again, same order
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     ///

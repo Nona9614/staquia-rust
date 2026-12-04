@@ -12,10 +12,11 @@ Select a version below to view the changelog history:
 
 ## V0.3.1
 
-Documentation only, the same code and positions as 0.3.0 (and the JavaScript library 0.7.1).
+Documentation only, the same code and positions as 0.3.0 (and the JavaScript library 0.8.0).
 
 - The documentation site moved to its own address: [nona9614.github.io/staquia](https://nona9614.github.io/staquia/). The README, the crate homepage and the crate documentation link it; the old `staquia-js` address redirects there.
 - The README links the new Python package (`pip install staquia`), which creates the same positions.
+- The documentation examples handle every result (`?`, `if let` or `match`) instead of unwrapping it, and the README says that the JavaScript and Python libraries check the configuration with the same rules and messages.
 
 ## V0.3.0
 

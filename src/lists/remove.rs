@@ -38,8 +38,8 @@ impl<T: Item> LexicalList<T> {
     ///
     /// let task = list.delete(&2)?;
     /// assert_eq!(task.id, 2);
-    /// assert_eq!(list.find(&1).unwrap().next(), Some(&3));
-    /// assert_eq!(list.find(&3).unwrap().position().to_string(), "mmmmo!"); // unchanged
+    /// assert_eq!(list.find(&1).and_then(|item| item.next()), Some(&3));
+    /// assert_eq!(list.find(&3).map(|item| item.position().to_string()).as_deref(), Some("mmmmo!")); // unchanged
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```
     ///

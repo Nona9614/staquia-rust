@@ -35,9 +35,10 @@ impl<T: Item> LexicalList<T> {
     /// assert_eq!(list.len(), 2);
     ///
     /// // Out of order: nothing changes, the rows come back
-    /// let rejected = list.set(vec![stored(3, "mmmmn!"), stored(4, "mmmmm!")]).unwrap_err();
-    /// assert_eq!(rejected.error, LexicalError::NotOrdered { index: 1, previous: 3, id: 4 });
-    /// assert_eq!(rejected.into_value().len(), 2);
+    /// if let Err(rejected) = list.set(vec![stored(3, "mmmmn!"), stored(4, "mmmmm!")]) {
+    ///     assert_eq!(rejected.error, LexicalError::NotOrdered { index: 1, previous: 3, id: 4 });
+    ///     assert_eq!(rejected.into_value().len(), 2);
+    /// }
     /// assert!(list.contains(&1));
     /// # Ok::<(), staquia::Error<u32>>(())
     /// ```

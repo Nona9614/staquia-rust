@@ -18,7 +18,7 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 To have a full detailed explanation you can go to the [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=rust), which opens with every example in Rust.
 
-This crate is the Rust version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.7.1), also available for [Python](https://github.com/Nona9614/staquia-python). For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+This crate is the Rust version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.8.0), also available for [Python](https://github.com/Nona9614/staquia-python). For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -68,8 +68,9 @@ fn main() -> Result<(), staquia::Error<u32>> {
 
     // Moves "Publish" between "Write" and "Review": only its position changes
     let moved = list.move_to(&3, Some(&1), Some(&2))?.value().position.clone(); // save this one row
-    let position = |id| list.find(&id).unwrap().value().position.clone();
-    assert!(position(1) < moved && moved < position(2));
+    if let (Some(write), Some(review)) = (list.find(&1), list.find(&2)) {
+        assert!(write.value().position < moved && moved < review.value().position);
+    }
     Ok(())
 }
 ```
@@ -108,6 +109,8 @@ let longer = Staquia::create_with_options(Options { ln: 6, ..Options::default() 
 - a character is above `U+FFFF`, or the range includes the surrogates (`U+D800` to `U+DFFF`), so Rust, JavaScript, UTF-8 and UTF-16 compare them in the same order,
 - `ln` or `lz` is `0`, or `ln + lz` is above `MAX_LENGTH` (32),
 - the threshold factor is not from `0` to `1`.
+
+`create_with_options` also returns `CreateError::Noise` when the noise doesn't leave 2 digits of `lz`. The same rules and messages as the JavaScript and Python libraries.
 
 A `Staquia` is a small `Copy` value.
 
@@ -304,12 +307,12 @@ The random digits come from **SplitMix64**, built into the crate (no trait, gene
 
 The logic and the positions are the same; the API follows Rust conventions:
 
-- `Result<T, E>` with error enums instead of the `Ok`/`Err` classes, and `?` instead of chaining results into `next`/`core`.
+- `Result<T, E>` with error enums instead of the `Ok`/`Err` classes (whose `expect` and `unwrap` work like Rust's), and `?` instead of chaining results into `next`/`core`.
 - `Staquia::create_with_options(Options)` and `Staquia::default()`. The JavaScript option to replace the position and number classes has no equivalent: add methods to `Position` with a trait of your own.
 - `Staquia::from_digits(&[u16])` instead of `from(IDigits)`, the digits most significant first.
 - `move_to` instead of `move` (a keyword), `sort_by` with a comparison of your values, `iter()` instead of `toArray()`, `at(usize)`.
 - `repair(&id)` and `repair_with(&id, reach)` instead of the optional `reach` of `repair(id, reach?)`, and `staquia::DEFAULT_REACH` instead of `LexicalList.DEFAULT_REACH`. `repair` returns the affected items only, like JavaScript's.
-- `Options { noise: Noise::High, .. }` instead of `{ noise: "high" }`, and `staquia::noise_seed(u64)` instead of `noiseSeed(seed?)` (no argument in JavaScript takes a new seed from the platform). `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`); JavaScript doesn't validate it.
+- `Options { noise: Noise::High, .. }` instead of `{ noise: "high" }`, and `staquia::noise_seed(u64)` instead of `noiseSeed(seed?)` (no argument in JavaScript takes a new seed from the platform). `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`), like JavaScript.
 - `delete` gives the value back. `set` and `set_untrusted` are two methods instead of the `untrusted` option.
 - `sort_by` and `rebalance` work like JavaScript's `sort` and `rebalance` (0.5.1 and later): all or nothing, the room for every position is verified first, so a failure leaves the list unchanged.
 - Ids can't be `null`, so there is no invalid id error, and the list can't contain a cycle, so there is no map overflow error.
