@@ -1,3 +1,7 @@
+#![doc(
+    html_logo_url = "https://nona9614.github.io/staquia/brand/staquia.svg",
+    html_favicon_url = "https://nona9614.github.io/staquia/brand/staquia.svg"
+)]
 //! Staquia creates **positions**: short strings that keep the order of a list.
 //!
 //! Sort the items by their position string and you get the order back; moving an item only changes its own

@@ -10,6 +10,8 @@ Select a version below to view the changelog history:
 
 ## Unreleased
 
+- The README and the crate documentation (docs.rs) show the Staquia icon, as its logo and favicon.
+
 ## V0.3.1
 
 Documentation only, the same code and positions as 0.3.0 (and the JavaScript library 0.8.0).
