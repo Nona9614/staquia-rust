@@ -3,11 +3,19 @@
 Select a version below to view the changelog history:
 
 - [Unreleased](#unreleased)
-- [Staquia 0.3.0](#V0.3.0) **Current**
+- [Staquia 0.3.1](#V0.3.1) **Current**
+- [Staquia 0.3.0](#V0.3.0)
 - [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
 
 ## Unreleased
+
+## V0.3.1
+
+Documentation only, the same code and positions as 0.3.0 (and the JavaScript library 0.7.1).
+
+- The documentation site moved to its own address: [nona9614.github.io/staquia](https://nona9614.github.io/staquia/). The README, the crate homepage and the crate documentation link it; the old `staquia-js` address redirects there.
+- The README links the new Python package (`pip install staquia`), which creates the same positions.
 
 ## V0.3.0
 

@@ -18,7 +18,7 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 To have a full detailed explanation you can go to the [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=rust), which opens with every example in Rust.
 
-This crate is the Rust version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.7.0), also available for [Python](https://github.com/Nona9614/staquia-python). For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+This crate is the Rust version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.7.1), also available for [Python](https://github.com/Nona9614/staquia-python). For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
 
 - [Install](#install)
 - [Quick start](#quick-start)
