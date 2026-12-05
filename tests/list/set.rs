@@ -35,7 +35,10 @@ fn lexical_list_set_trusted_not_ordered() {
     let rejected = list.set(values.clone()).unwrap_err();
     assert_eq!(kind(&rejected.error), "not-ordered");
     let message = rejected.error.to_string();
-    assert!(message.contains(r#"(index 2: id 9 "bbbb" is not after id 8 "cccc")"#), "{message}");
+    assert!(
+        message.contains(r#"(index 2: id 9 "bbbb" is not after id 8 "cccc")"#),
+        "{message}"
+    );
     assert!(message.contains(r#"COLLATE "C""#), "{message}");
     assert_links(&list, &[1, 2]);
     assert_eq!(rejected.value, values, "The values must not be modified.");

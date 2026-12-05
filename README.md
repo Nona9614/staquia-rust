@@ -12,7 +12,7 @@ Short lexicographic positions for ordered lists: moving an item writes one row.
 
 - Zero dependencies, no `unsafe`, nothing panics.
 - Positions are `Copy` values that never allocate.
-- The same positions as the JavaScript library, checked with more than 50,000 recorded operations.
+- The same positions in all seven languages, checked with more than 50,000 recorded operations.
 
 Staquia is a configurable, zero dependency, lexicographic **position** algorithm. It solves the reinsertion and sorting problem of long lists: every item stores a short string position, and sorting those strings gives the order of the list.
 
@@ -20,7 +20,19 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 To have a full detailed explanation you can go to the [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=rust), which opens with every example in Rust.
 
-This crate is the Rust version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.8.0), also available for [Python](https://github.com/Nona9614/staquia-python) and [C#](https://github.com/Nona9614/staquia-csharp). For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+<!-- stq:begin libraries -->
+This crate is the Rust version of Staquia, which exists in seven languages. For the same system and operations all of them create **the same positions**, so a Rust service can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+
+| Language | Package | Version |
+| -------- | ------- | ------- |
+| JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.8.0 |
+| Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.4.0 |
+| Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
+| C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
+| Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
+| Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.1.0 |
+| Go | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | not tagged yet |
+<!-- stq:end libraries -->
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -29,6 +41,7 @@ This crate is the Rust version of the [staquia](https://github.com/Nona9614/staq
 - [Positions](#positions)
 - [Errors](#errors)
 - [Lexical list](#lexical-list)
+- [Storing positions in a database](#storing-positions-in-a-database)
 - [Differences with JavaScript](#differences-with-javascript)
 - [Running the tests](#running-the-tests)
 - [License](#license)
@@ -69,13 +82,18 @@ fn main() -> Result<(), staquia::Error<u32>> {
     list.push(Task { id: 3, title: "Publish", position: String::new() })?; // "mmmmo" and a random digit
 
     // Moves "Publish" between "Write" and "Review": only its position changes
-    let moved = list.move_to(&3, Some(&1), Some(&2))?.value().position.clone(); // save this one row
-    if let (Some(write), Some(review)) = (list.find(&1), list.find(&2)) {
-        assert!(write.value().position < moved && moved < review.value().position);
+    let moved = list.move_to(&3, Some(&1), Some(&2))?.value();
+    println!("{} is the only row to save", moved.title);
+
+    // The list in order: Write, Publish, Review
+    for item in list.iter() {
+        println!("{} {}", item.value().position, item.value().title);
     }
     Ok(())
 }
 ```
+
+It prints `Publish is the only row to save`, then the three rows in their new order, the moved one with a position between the other two.
 
 More in the `examples/` folder: `cargo run --example basic` and `cargo run --example list`.
 
@@ -268,7 +286,41 @@ match list.move_to(&id, Some(&previous), Some(&next)) {
 # Ok::<(), staquia::Error<u32>>(())
 ```
 
+`repair` takes any item next to the full gap: the item before it, or the one after it when the move goes to the top and there is no item before it (`list.repair(previous.or(next))`, both `Option`s).
+
 The new positions are as short as possible, at most two digits longer than `N`. When the items don't fit in that length the reach is doubled and it tries again; a window that reaches an end of the list stacks its positions from the other side, and one that covers the whole list is a `rebalance`. `repair_with(&id, 32)` starts with another reach.
+
+## Storing positions in a database
+
+<!-- stq:begin database -->
+Store the position in a text column and always read the rows `ORDER BY position`. The database **must compare the positions byte by byte** (a binary collation), otherwise its order won't match the library order: many collations ignore symbols like the `!` zero, or the letter case.
+
+| Database   | Binary collation                                            |
+| ---------- | ----------------------------------------------------------- |
+| PostgreSQL | `COLLATE "C"` or `COLLATE "POSIX"`                          |
+| MySQL      | `utf8mb4_bin`                                               |
+| SQL Server | `Latin1_General_100_BIN2_UTF8` (or any `_BIN2` collation)   |
+| SQLite     | `BINARY` (the default)                                      |
+| MongoDB    | The default string comparison, without a `collation` option |
+
+```sql
+-- PostgreSQL
+CREATE TABLE tasks (
+  id       serial PRIMARY KEY,
+  list_id  integer NOT NULL,
+  title    text NOT NULL,
+  position varchar(25) COLLATE "C" NOT NULL,
+  -- One position per list, checked at the end of the transaction
+  CONSTRAINT tasks_position UNIQUE (list_id, position) DEFERRABLE INITIALLY DEFERRED
+);
+```
+
+`varchar(25)` holds every position of the presets. Check the collation once when you create the table: `SELECT collation_name FROM information_schema.columns WHERE table_name = 'tasks' AND column_name = 'position'` must name a binary collation (empty means the database default, which is rarely binary). A wrong collation fails late, at the first position with a `!`: loading the rows returns a `LexicalError::NotOrdered` error that shows both positions. `set_untrusted` would hide it and rewrite positions on every load, so fix the collation instead.
+
+Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+
+Read the rows `ORDER BY position` into a list with `set(rows)`, and save only the rows each operation returns. A new row has no id until the `INSERT`, so take its position first, `list.tail()` for the end or `list.head()` for the top, and let the database give the id: `INSERT INTO tasks (list_id, title, position) VALUES (...) RETURNING id`. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=rust) has the tables for SQLite, MySQL and SQL Server, the ORM recipes and how to migrate an integer order column.
+<!-- stq:end database -->
 
 ## Concurrent edits (noise)
 

@@ -11,6 +11,7 @@ Select a version below to view the changelog history:
 
 ## Unreleased
 
+- README: the quick start prints its result and has no warnings; a "Storing positions in a database" section; the seven packages and versions; which id `repair` takes when the move goes to the top.
 - **Breaking:** `LexicalError::NotOrdered` has two new fields, `previous_position` and `position`: patterns that list every field need `..` or the new names. The not-ordered error of `set` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `set_untrusted` would hide that.
 
 ## V0.4.0
