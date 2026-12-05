@@ -14,7 +14,7 @@ export interface FixtureSystem {
 export const range = (zero: string, first: string, last: string, ln: number, lz: number, factor: number): FixtureSystem => {
   let characters = zero;
   for (let code = first.charCodeAt(0); code <= last.charCodeAt(0); code++) characters += String.fromCharCode(code);
-  return { create: () => Staquia.create(zero, first, last, ln, lz, factor), characters, ln, lz };
+  return { create: () => Staquia.create(zero, first, last, ln, lz, factor).expect("a fixture system"), characters, ln, lz };
 };
 
 /** A system of a set of characters. */
@@ -30,10 +30,10 @@ export const SYSTEMS: FixtureSystem[] = [
   range("!", "a", "c", 3, 8, 0.1),
   range("!", "a", "z", 1, 31, 0),
   // The presets with sets, and a short custom set so its edges and threshold are reached
-  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 20, () => Staquia.ascii({ noise: "off" })),
-  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.urlSafe({ noise: "off" })),
-  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.base36({ noise: "off" })),
-  set("0bcdfghjklmnpqrstvwxyz", 3, 8, () => Staquia.fromCharacters("0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1)),
+  set("!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~", 5, 20, () => Staquia.ascii({ noise: "off" }).expect("the ascii preset")),
+  set("-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.urlSafe({ noise: "off" }).expect("the url safe preset")),
+  set("0123456789abcdefghijklmnopqrstuvwxyz", 5, 20, () => Staquia.base36({ noise: "off" }).expect("the base 36 preset")),
+  set("0bcdfghjklmnpqrstvwxyz", 3, 8, () => Staquia.fromCharacters("0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1).expect("a fixture system")),
 ];
 
 /** A seeded random generator (mulberry32), so the fixtures are reproducible. */

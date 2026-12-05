@@ -5,12 +5,12 @@ import { noiseSeed } from "../../../javascript/src/aggregates/noise/random.js";
 import { encode, integer, kind, pick, random, Task } from "./shared.ts";
 
 const NOISY: [string, (options: IStaquiaOptions) => Staquia][] = [
-  ["alphabet", (options) => Staquia.alphabet(options)],
-  ["default", (options) => Staquia.default(options)],
-  ["ascii", (options) => Staquia.ascii(options)],
-  ["base36", (options) => Staquia.base36(options)],
+  ["alphabet", (options) => Staquia.alphabet(options).expect("a noisy fixture system")],
+  ["default", (options) => Staquia.default(options).expect("a noisy fixture system")],
+  ["ascii", (options) => Staquia.ascii(options).expect("a noisy fixture system")],
+  ["base36", (options) => Staquia.base36(options).expect("a noisy fixture system")],
   // Short enough to reach the collision risk and the overflow
-  ["tiny", (options) => Staquia.create("!", "a", "z", 2, 4, 0, options)],
+  ["tiny", (options) => Staquia.create("!", "a", "z", 2, 4, 0, options).expect("a noisy fixture system")],
 ];
 const encodeNoisy = (result: IPositionResult): string => {
   if (!result.ok && result.error instanceof CollisionRiskError) return `!collision:${result.error.position.toString()}:${result.error.random}`;
