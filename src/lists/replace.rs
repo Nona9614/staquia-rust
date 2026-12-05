@@ -36,7 +36,7 @@ impl<T: Item> LexicalList<T> {
     ///
     /// // Out of order: nothing changes, the rows come back
     /// if let Err(rejected) = list.set(vec![stored(3, "mmmmn!"), stored(4, "mmmmm!")]) {
-    ///     assert_eq!(rejected.error, LexicalError::NotOrdered { index: 1, previous: 3, id: 4 });
+    ///     assert!(matches!(rejected.error, LexicalError::NotOrdered { index: 1, previous: 3, id: 4, .. }));
     ///     assert_eq!(rejected.into_value().len(), 2);
     /// }
     /// assert!(list.contains(&1));
@@ -144,7 +144,9 @@ impl<T: Item> LexicalList<T> {
                     let error = LexicalError::NotOrdered {
                         index: i,
                         previous: values[i - 1].id().clone(),
+                        previous_position: values[i - 1].position().to_string(),
                         id: values[i].id().clone(),
+                        position: values[i].position().to_string(),
                     };
                     return Err(Rejected {
                         error,

@@ -2,11 +2,16 @@
 
 Select a version below to view the changelog history:
 
+- [Unreleased](#unreleased)
 - [Staquia 0.4.0](#V0.4.0) **Current**
 - [Staquia 0.3.1](#V0.3.1)
 - [Staquia 0.3.0](#V0.3.0)
 - [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
+
+## Unreleased
+
+- **Breaking:** `LexicalError::NotOrdered` has two new fields, `previous_position` and `position`: patterns that list every field need `..` or the new names. The not-ordered error of `set` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `set_untrusted` would hide that.
 
 ## V0.4.0
 

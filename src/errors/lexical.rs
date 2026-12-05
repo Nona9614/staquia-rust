@@ -4,6 +4,11 @@ use core::fmt;
 
 use super::PositionError;
 
+/// The advice of a `NotOrdered` error: rows read with `ORDER BY position` are out of order when the database does
+/// not compare the bytes, which is far more common than rows that really are unsorted.
+const NOT_ORDERED_HINT: &str = "Check that the database compares positions byte by byte (Postgres: COLLATE \"C\"); \
+if the rows really are unsorted, use 'set_untrusted' to sort and repair them.";
+
 /// Why an operation of a [`LexicalList`](crate::LexicalList) failed. `K` is the type of the ids, so the
 /// error tells which item caused it.
 ///
@@ -67,14 +72,20 @@ pub enum LexicalError<K> {
         /// Why the position is not valid, `None` when it is empty.
         reason: Option<PositionError>,
     },
-    /// `set` received positions that are not in ascending order, use `set_untrusted` to sort and repair them.
+    /// `set` received positions that are not in ascending order. Rows read with `ORDER BY position` come out of
+    /// order when the column does not compare bytes (Postgres: `COLLATE "C"`); for rows that really are unsorted,
+    /// use `set_untrusted` to sort and repair them.
     NotOrdered {
         /// The index of the first item out of order.
         index: usize,
         /// The id of the item before it.
         previous: K,
+        /// The position of the item before it, as it was received.
+        previous_position: String,
         /// The id of the item out of order.
         id: K,
+        /// The position of the item out of order, as it was received.
+        position: String,
     },
 }
 
@@ -127,10 +138,13 @@ impl<K: fmt::Debug> fmt::Display for LexicalError<K> {
             Self::NotOrdered {
                 index,
                 previous,
+                previous_position,
                 id,
+                position,
             } => write!(
                 f,
-                "The positions are not in ascending order (index {index}: id {id:?} is not after id {previous:?}). Use 'set_untrusted' to sort and repair them."
+                "The positions are not in ascending order (index {index}: id {id:?} {position:?} is not after id {previous:?} {previous_position:?}). {}",
+                NOT_ORDERED_HINT
             ),
         }
     }

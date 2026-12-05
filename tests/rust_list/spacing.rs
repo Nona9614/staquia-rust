@@ -66,7 +66,9 @@ fn set_trusts_ordered_rows_and_rejects_broken_ones_without_changes() {
             LexicalError::NotOrdered {
                 index: 1,
                 previous: 4,
+                previous_position: "b".into(),
                 id: 5,
+                position: "a".into(),
             },
         ),
         (
@@ -74,7 +76,9 @@ fn set_trusts_ordered_rows_and_rejects_broken_ones_without_changes() {
             LexicalError::NotOrdered {
                 index: 1,
                 previous: 4,
+                previous_position: "a".into(),
                 id: 5,
+                position: "a".into(),
             },
         ),
         (
