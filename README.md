@@ -25,10 +25,10 @@ This crate is the Rust version of Staquia, which exists in seven languages. For 
 
 | Language | Package | Version |
 | -------- | ------- | ------- |
-| JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.8.0 |
+| JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.9.0 |
 | Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.5.0 |
-| Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
-| C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
+| Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.2 |
+| C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.3.0 |
 | Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.2.0 |
 | Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.2.0 |
 | Go | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | 0.1.0 |
