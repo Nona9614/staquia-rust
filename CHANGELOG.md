@@ -2,15 +2,18 @@
 
 Select a version below to view the changelog history:
 
-- [Unreleased](#unreleased)
-- [Staquia 0.4.0](#V0.4.0) **Current**
+- [Staquia 0.5.0](#V0.5.0) **Current**
+- [Staquia 0.4.0](#V0.4.0)
 - [Staquia 0.3.1](#V0.3.1)
 - [Staquia 0.3.0](#V0.3.0)
 - [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
 
-## Unreleased
+## V0.5.0
 
+The same positions as 0.4.0, the JavaScript library 0.8.0 and the Go module 0.1.0.
+
+- README: the retry when two users move into the same gap (roll back, read again, move again); the repair example copies the rows out of the list before the retried move, and the `repair` docs say why (the items borrow the list).
 - README: the quick start prints its result and has no warnings; a "Storing positions in a database" section; the seven packages and versions; which id `repair` takes when the move goes to the top.
 - **Breaking:** `LexicalError::NotOrdered` has two new fields, `previous_position` and `position`: patterns that list every field need `..` or the new names. The not-ordered error of `set` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `set_untrusted` would hide that.
 

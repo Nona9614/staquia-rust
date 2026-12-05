@@ -26,11 +26,11 @@ This crate is the Rust version of Staquia, which exists in seven languages. For 
 | Language | Package | Version |
 | -------- | ------- | ------- |
 | JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.8.0 |
-| Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.4.0 |
+| Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.5.0 |
 | Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
 | C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
 | Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
-| Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.1.0 |
+| Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.2.0 |
 | Go | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | 0.1.0 |
 <!-- stq:end libraries -->
 
@@ -253,6 +253,7 @@ The operations that change many positions (`set_untrusted`, `sort_by`, `rebalanc
 
 ```rust
 # use staquia::{Item, LexicalError, LexicalList, Position, Staquia};
+# #[derive(Clone)]
 # struct Task { id: u32, position: String }
 # impl Item for Task {
 #     type Id = u32;
@@ -276,10 +277,10 @@ The operations that change many positions (`set_untrusted`, `sort_by`, `rebalanc
 match list.move_to(&id, Some(&previous), Some(&next)) {
     Ok(item) => println!("save {}", item.value().position),
     Err(LexicalError::Position(_)) => {
-        for item in list.repair(&previous)? {
-            println!("save {}", item.value().position); // usually 17 or fewer
-        }
-        list.move_to(&id, Some(&previous), Some(&next))?;
+        // The items borrow the list: copy the rows out before the next change
+        let mut rows: Vec<Task> = list.repair(&previous)?.iter().map(|item| item.value().clone()).collect();
+        rows.push(list.move_to(&id, Some(&previous), Some(&next))?.value().clone());
+        println!("save {} rows", rows.len()); // usually 18 or fewer, in one transaction
     }
     Err(error) => return Err(error.into()),
 }
@@ -318,6 +319,8 @@ CREATE TABLE tasks (
 `varchar(25)` holds every position of the presets. Check the collation once when you create the table: `SELECT collation_name FROM information_schema.columns WHERE table_name = 'tasks' AND column_name = 'position'` must name a binary collation (empty means the database default, which is rarely binary). A wrong collation fails late, at the first position with a `!`: loading the rows returns a `LexicalError::NotOrdered` error that shows both positions. `set_untrusted` would hide it and rewrite positions on every load, so fix the collation instead.
 
 Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+
+Two users who move items into the same gap at the same time can get the same position (noise makes it rare). The unique constraint rejects the second write: roll back, read the rows again and repeat the move with the new neighbors.
 
 Read the rows `ORDER BY position` into a list with `set(rows)`, and save only the rows each operation returns. A new row has no id until the `INSERT`, so take its position first, `list.tail()` for the end or `list.head()` for the top, and let the database give the id: `INSERT INTO tasks (list_id, title, position) VALUES (...) RETURNING id`. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=rust) has the tables for SQLite, MySQL and SQL Server, the ORM recipes and how to migrate an integer order column.
 <!-- stq:end database -->

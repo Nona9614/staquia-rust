@@ -19,6 +19,9 @@ impl<T: Item> LexicalList<T> {
     /// It is [`repair_with`](Self::repair_with) with a reach of [`DEFAULT_REACH`](crate::DEFAULT_REACH)
     /// items on each side.
     ///
+    /// The returned items borrow the list, so copy out the rows to save (for example
+    /// `.map(|item| item.value().clone())`) before the next change, such as the retried move.
+    ///
     /// Returns the affected items: the ones whose position changed, to save them.
     ///
     /// ```
