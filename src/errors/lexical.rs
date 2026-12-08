@@ -87,6 +87,9 @@ pub enum LexicalError<K> {
         /// The position of the item out of order, as it was received.
         position: String,
     },
+    /// `use_system` received a system for a list with values: their positions belong to the system they were
+    /// created with, so it only changes on an empty list.
+    NotEmpty,
 }
 
 impl<K> From<PositionError> for LexicalError<K> {
@@ -145,6 +148,9 @@ impl<K: fmt::Debug> fmt::Display for LexicalError<K> {
                 f,
                 "The positions are not in ascending order (index {index}: id {id:?} {position:?} is not after id {previous:?} {previous_position:?}). {}",
                 NOT_ORDERED_HINT
+            ),
+            Self::NotEmpty => f.write_str(
+                "The list has values, so it keeps its system: use_system only works on an empty list.",
             ),
         }
     }

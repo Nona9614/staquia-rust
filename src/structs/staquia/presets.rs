@@ -1,20 +1,51 @@
 //! The ready to use systems, and systems from a set of characters.
 
+use super::options::{ASCII, BASE36, URL_SAFE};
 use super::{Options, Staquia};
-use crate::enums::Noise;
+use crate::enums::{Forgers, Noise};
 use crate::errors::CreateError;
+use crate::structs::{NumberSystem, Signature};
 
+// The presets write their data by hand instead of running `create`: they never fail, need no `Result` and are
+// `const fn`, usable in a `const` or a `static`. `tests/rust_presets.rs` proves each one equals
+// `Staquia::create_with_options` with its options.
 impl Staquia {
-    /// Creates a system of a preset, which is always valid.
-    fn preset(options: Options) -> Self {
-        match Self::create_with_options(options) {
-            Ok(system) => system,
-            Err(_) => unreachable!("the presets are valid"),
+    /// The default system, ready for production, see [`Options::default`]: low noise, so two clients moving an item
+    /// into the same gap at the same time get different positions. The same as the `Default` trait, as a
+    /// `const fn`: usable in a `const` or a `static` (`static SYSTEM: Staquia = Staquia::default();`).
+    ///
+    /// ```
+    /// use staquia::{Noise, Staquia};
+    ///
+    /// let system = Staquia::default();
+    /// assert_eq!(system.noise(), Noise::Low);
+    /// let start = system.start()?;
+    /// assert!(start.to_string().starts_with("ʰʰʰʰʰ")); // and one random digit
+    /// assert_eq!(start.len(), 6);
+    /// # Ok::<(), staquia::Error>(())
+    /// ```
+    #[allow(clippy::should_implement_trait)]
+    pub const fn default() -> Self {
+        Self {
+            system: NumberSystem {
+                signature: Signature::new('!', '\u{00B0}', '\u{04B1}', 5, None),
+                base: 1027,
+                lz: 20,
+                lmax: 25,
+                lthreshold: 22,
+                factor: 0.15,
+                noise: Noise::Low,
+                lr: 1,
+                lu: 19,
+                forger: Forgers::Noisy,
+            },
         }
     }
 
     /// The alphabet system, see [`Options::alphabet`]: readable positions like `"mmmmm!"` (base `27`), with low
     /// noise.
+    ///
+    /// A `const fn` with its data written by hand: it never fails, and works in a `const` or a `static`.
     ///
     /// ```
     /// use staquia::{Staquia, noise_seed};
@@ -24,12 +55,27 @@ impl Staquia {
     /// assert_eq!(system.start()?.to_string(), "mmmmmw");
     /// # Ok::<(), staquia::Error>(())
     /// ```
-    pub fn alphabet() -> Self {
-        Self::preset(Options::alphabet())
+    pub const fn alphabet() -> Self {
+        Self {
+            system: NumberSystem {
+                signature: Signature::new('!', 'a', 'z', 5, None),
+                base: 27,
+                lz: 20,
+                lmax: 25,
+                lthreshold: 22,
+                factor: 0.15,
+                noise: Noise::Low,
+                lr: 1,
+                lu: 19,
+                forger: Forgers::Noisy,
+            },
+        }
     }
 
     /// The plain ASCII system, see [`Options::ascii`]: positions like `"PPPPP!"` (base `90`), nothing to escape, with
     /// low noise.
+    ///
+    /// A `const fn` with its data written by hand: it never fails, and works in a `const` or a `static`.
     ///
     /// ```
     /// use staquia::Staquia;
@@ -40,12 +86,27 @@ impl Staquia {
     /// assert!(system.next(&start)?.to_string().starts_with("PPPPQ"));
     /// # Ok::<(), staquia::Error>(())
     /// ```
-    pub fn ascii() -> Self {
-        Self::preset(Options::ascii())
+    pub const fn ascii() -> Self {
+        Self {
+            system: NumberSystem {
+                signature: Signature::new('!', '#', '~', 5, Some(&ASCII)),
+                base: 90,
+                lz: 20,
+                lmax: 25,
+                lthreshold: 22,
+                factor: 0.15,
+                noise: Noise::Low,
+                lr: 1,
+                lu: 19,
+                forger: Forgers::Noisy,
+            },
+        }
     }
 
     /// The URL safe system, see [`Options::url_safe`]: positions like `"VVVVV-"` (base `64`) that need no
     /// encoding in URLs, file names or HTML ids, with low noise.
+    ///
+    /// A `const fn` with its data written by hand: it never fails, and works in a `const` or a `static`.
     ///
     /// ```
     /// use staquia::Staquia;
@@ -61,12 +122,27 @@ impl Staquia {
     /// assert_eq!(system.core(&z, &low)?.to_string(), "VVVVZV");
     /// # Ok::<(), staquia::Error>(())
     /// ```
-    pub fn url_safe() -> Self {
-        Self::preset(Options::url_safe())
+    pub const fn url_safe() -> Self {
+        Self {
+            system: NumberSystem {
+                signature: Signature::new('-', '0', 'z', 5, Some(&URL_SAFE)),
+                base: 64,
+                lz: 20,
+                lmax: 25,
+                lthreshold: 22,
+                factor: 0.15,
+                noise: Noise::Low,
+                lr: 1,
+                lu: 19,
+                forger: Forgers::Noisy,
+            },
+        }
     }
 
     /// The base 36 system, see [`Options::base36`]: positions like `"iiiii0"`, only digits and lowercase letters,
     /// with low noise.
+    ///
+    /// A `const fn` with its data written by hand: it never fails, and works in a `const` or a `static`.
     ///
     /// ```
     /// use staquia::Staquia;
@@ -77,8 +153,21 @@ impl Staquia {
     /// assert_eq!(start.len(), 6);
     /// # Ok::<(), staquia::Error>(())
     /// ```
-    pub fn base36() -> Self {
-        Self::preset(Options::base36())
+    pub const fn base36() -> Self {
+        Self {
+            system: NumberSystem {
+                signature: Signature::new('0', '1', 'z', 5, Some(&BASE36)),
+                base: 36,
+                lz: 20,
+                lmax: 25,
+                lthreshold: 22,
+                factor: 0.15,
+                noise: Noise::Low,
+                lr: 1,
+                lu: 19,
+                forger: Forgers::Noisy,
+            },
+        }
     }
 
     /// Creates a system from a set of characters: the zero followed by every digit, sorted by their code, so its
@@ -108,7 +197,7 @@ impl Staquia {
     /// [`CreateError::FewCharacters`] with less than two characters, [`CreateError::Unsorted`] if they are not
     /// sorted by their code or one repeats, [`CreateError::Character`] above `U+FFFF`, and the length and threshold
     /// errors of [`Staquia::create`].
-    pub fn from_characters(
+    pub const fn from_characters(
         characters: &'static &'static str,
         ln: usize,
         lz: usize,

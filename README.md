@@ -26,7 +26,7 @@ This crate is the Rust version of Staquia, which exists in seven languages. For 
 | Language | Package | Version |
 | -------- | ------- | ------- |
 | JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.9.0 |
-| Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.5.0 |
+| Rust (this one) | [staquia on crates.io](https://crates.io/crates/staquia) | 0.6.0 |
 | Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.2 |
 | C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.3.0 |
 | Java | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.2.0 |
@@ -132,7 +132,7 @@ let longer = Staquia::create_with_options(Options { ln: 6, ..Options::default() 
 
 `create_with_options` also returns `CreateError::Noise` when the noise doesn't leave 2 digits of `lz`. The same rules and messages as the JavaScript and Python libraries.
 
-A `Staquia` is a small `Copy` value.
+A `Staquia` is a small `Copy` value. `system.configure(options)` changes one when the program runs (settings read at startup, for example), with the same validation, and keeps it as it was on error.
 
 ### Presets
 
@@ -161,6 +161,45 @@ assert_eq!(system.start()?.to_string(), "nnnnn0");
 ```
 
 **Why 32.** The JavaScript library has no fixed limit, but a Rust `Position` keeps its digits in a fixed array (32 digits, plus one so an overflow error can show the position that caused it), so it is a `Copy` value (88 bytes) that never allocates. 32 is more than lists need: the default system uses 25 (`ln = 5`, `lz = 20`), `N` stacks about 5.7 × 10¹⁴ items in each direction, and a longer `Z` only allows more moves into the same gap (176 with 25 digits, 242 with 32) before the list has to be rebalanced, which happens with any limit. Longer positions also cost space in the database and its index (up to 3 bytes per digit in UTF-8).
+
+### In a `const` or a `static`
+
+Meant for apps that keep their system or their list in a `const`, a `static` or a `thread_local!` and fill it in their own startup (after reading their settings or their database), without a `OnceLock` or a `LazyLock`:
+
+- **The presets are `const fn`** with their data written by hand (the tests prove each one equals `create_with_options` with its options): `Staquia::default()`, `alphabet()`, `ascii()`, `url_safe()` and `base36()` never fail and need no `Result`. The `Default` trait still works and gives the same system.
+- **`staquia!` creates any other system while compiling**: `staquia!()` (the default), `staquia!(options)` or `staquia!(zero, first, last, ln, lz, threshold)`. The compiler validates it, so a broken rule is a compile error, not a `Result`. Its arguments must be known at compile time; options read when the program runs still go through `create`.
+- **`LexicalList::new` is `const fn`**, and `use_system(system)` gives an empty list another system later (`LexicalError::NotEmpty` once it has values, as its positions belong to its system).
+
+```rust
+use staquia::{Item, LexicalList, Options, Position, Staquia, staquia};
+use std::cell::RefCell;
+# #[derive(Debug)]
+# struct Task { id: u32, position: String }
+# impl Item for Task {
+#     type Id = u32;
+#     fn id(&self) -> &u32 { &self.id }
+#     fn position(&self) -> &str { &self.position }
+#     fn set_position(&mut self, position: &Position) { self.position = position.to_string(); }
+# }
+
+static WIDE: Staquia = staquia!(Options { ln: 8, ..Options::ascii() });
+
+thread_local! {
+    static TASKS: RefCell<LexicalList<Task>> = const { RefCell::new(LexicalList::new(Staquia::default())) };
+}
+
+// The startup of the app: the system of the stored positions, then the stored rows
+let rows = vec![Task { id: 1, position: "mmmmm!".into() }];
+TASKS.with(|tasks| -> Result<(), staquia::Error<u32>> {
+    let mut tasks = tasks.borrow_mut();
+    tasks.use_system(staquia!('!', 'a', 'z', 5, 15, 0.15))?;
+    tasks.set(rows)?;
+    Ok(())
+})?;
+# Ok::<(), staquia::Error<u32>>(())
+```
+
+A list's `HashMap` starts with fixed hash keys (the random ones of `HashMap::new()` can't be created in a `const`) and gets random keys the first time a value is added, before any id is stored.
 
 ## Positions
 
@@ -212,6 +251,7 @@ Nothing panics: every operation that can fail returns a `Result` with an error e
 | `move_to(&id, previous, next)` | moves between two neighbors (`None` for an end), only the moved item changes |
 | `delete(&id)` | removes the item and gives its value back |
 | `set(values)` | loads rows already sorted by position, verified and not changed |
+| `use_system(system)` | gives an empty list another system, before `set` (`NotEmpty` once it has values) |
 | `set_untrusted(values)` | loads rows and repairs them: sorted, duplicates and invalid positions given new ones |
 | `sort_by(compare)` | sorts and spaces every position again from the start |
 | `rebalance()` | spaces every position again keeping the order, to retry after a gap is exhausted |
@@ -391,6 +431,7 @@ The logic and the positions are the same; the API follows Rust conventions:
 - `move_to` instead of `move` (a keyword), `sort_by` with a comparison of your values, `iter()` instead of `toArray()`, `at(usize)`.
 - `repair(&id)` and `repair_with(&id, reach)` instead of the optional `reach` of `repair(id, reach?)`, and `staquia::DEFAULT_REACH` instead of `LexicalList.DEFAULT_REACH`. `repair` returns the affected items only, like JavaScript's.
 - `Options { noise: Noise::High, .. }` instead of `{ noise: "high" }`, and `staquia::noise_seed(u64)` instead of `noiseSeed(seed?)` (no argument in JavaScript takes a new seed from the platform). `create_with_options` rejects a noise that doesn't leave 2 digits of `lz` (`CreateError::Noise`), like JavaScript.
+- The presets, `create`, `create_with_options`, `from_characters` and `LexicalList::new` are `const fn`, and `staquia!` creates a system while compiling: JavaScript has no `const` objects, so there a module creates them when it loads.
 - `delete` gives the value back. `set` and `set_untrusted` are two methods instead of the `untrusted` option.
 - `sort_by` and `rebalance` work like JavaScript's `sort` and `rebalance` (0.5.1 and later): all or nothing, the room for every position is verified first, so a failure leaves the list unchanged.
 - Ids can't be `null`, so there is no invalid id error, and the list can't contain a cycle, so there is no map overflow error.

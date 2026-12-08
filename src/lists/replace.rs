@@ -184,6 +184,7 @@ impl<T: Item> LexicalList<T> {
         }
         // Everything is valid, replaces the content
         self.clear();
+        self.seed();
         self.items.reserve(values.len());
         let mut slots: Vec<Option<T>> = values.into_iter().map(Some).collect();
         let mut affected: Vec<T::Id> = Vec::new();

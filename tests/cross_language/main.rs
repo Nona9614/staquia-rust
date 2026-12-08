@@ -119,6 +119,8 @@ fn kind(error: &LexicalError<u32>) -> &'static str {
         LexicalError::NotAdjacent { .. } | LexicalError::SelfNeighbor(_) => "not-adjacent",
         LexicalError::DuplicateId(_) => "duplicate-id",
         LexicalError::NotOrdered { .. } => "not-ordered",
+        // Rust only (`use_system`), never returned by the recorded operations
+        LexicalError::NotEmpty => "not-empty",
     }
 }
 

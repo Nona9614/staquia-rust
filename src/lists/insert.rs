@@ -64,6 +64,7 @@ impl<T: Item> LexicalList<T> {
             }
             None => self.first = Some(id.clone()),
         }
+        self.seed();
         Ok(self.items.entry(id).or_insert(item))
     }
 
@@ -123,6 +124,7 @@ impl<T: Item> LexicalList<T> {
             }
             None => self.last = Some(id.clone()),
         }
+        self.seed();
         Ok(self.items.entry(id).or_insert(item))
     }
 }

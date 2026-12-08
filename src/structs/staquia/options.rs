@@ -47,6 +47,33 @@ impl Default for Options {
     /// The default system: the zero `!`, the digits from `°` (`U+00B0`) to `ұ` (`U+04B1`), a base `1027`
     /// system, with `ln = 5`, `lz = 20`, a threshold of `0.15` and low noise.
     fn default() -> Self {
+        Options::default()
+    }
+}
+
+/// The characters of [`Options::ascii`]: `!` as the zero and every printable ASCII character from `#` to `~` except
+/// `'`, `\` and `` ` `` (base `90`), so positions never need escaping in JSON, SQL literals, strings or logs.
+pub(crate) const ASCII: &str =
+    "!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~";
+/// The characters of [`Options::url_safe`]: the URL safe base64 characters sorted by their code, `-` as the zero.
+pub(crate) const URL_SAFE: &str =
+    "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+/// The characters of [`Options::base36`]: `0` as the zero, the digits and the lowercase letters.
+pub(crate) const BASE36: &str = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+impl Options {
+    /// The default system: the zero `!`, the digits from `°` (`U+00B0`) to `ұ` (`U+04B1`), a base `1027`
+    /// system, with `ln = 5`, `lz = 20`, a threshold of `0.15` and low noise. The same as the `Default` trait, as a
+    /// `const fn`: usable in a `const` or a `static`, and in [`staquia!`](crate::staquia!).
+    ///
+    /// ```
+    /// use staquia::{Options, staquia, Staquia};
+    ///
+    /// static WIDER: Staquia = staquia!(Options { ln: 8, ..Options::default() });
+    /// assert_eq!(WIDER.ln(), 8);
+    /// ```
+    #[allow(clippy::should_implement_trait)]
+    pub const fn default() -> Self {
         Self {
             zero: '!',
             first: '\u{00B0}',
@@ -58,18 +85,7 @@ impl Default for Options {
             noise: Noise::Low,
         }
     }
-}
 
-/// The characters of [`Options::ascii`]: `!` as the zero and every printable ASCII character from `#` to `~` except
-/// `'`, `\` and `` ` `` (base `90`), so positions never need escaping in JSON, SQL literals, strings or logs.
-const ASCII: &str =
-    "!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~";
-/// The characters of [`Options::url_safe`]: the URL safe base64 characters sorted by their code, `-` as the zero.
-const URL_SAFE: &str = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
-/// The characters of [`Options::base36`]: `0` as the zero, the digits and the lowercase letters.
-const BASE36: &str = "0123456789abcdefghijklmnopqrstuvwxyz";
-
-impl Options {
     /// The options of a preset: its characters with the default lengths (`ln = 5`, `lz = 20`, threshold `0.15`) and
     /// low noise.
     const fn preset(

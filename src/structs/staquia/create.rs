@@ -30,11 +30,14 @@ impl Staquia {
     /// # Ok::<(), staquia::Error>(())
     /// ```
     ///
+    /// A `const fn`: with values known while compiling, [`staquia!`](crate::staquia!) runs it in a `const` and turns
+    /// a broken rule into a compile error instead of a `Result`.
+    ///
     /// # Errors
     ///
     /// [`CreateError::Order`], [`CreateError::Character`], [`CreateError::Length`] or
     /// [`CreateError::Threshold`] when the configuration breaks one of the rules above.
-    pub fn create(
+    pub const fn create(
         zero: char,
         first: char,
         last: char,
@@ -79,10 +82,13 @@ impl Staquia {
     /// # Ok::<(), staquia::Error>(())
     /// ```
     ///
+    /// A `const fn`: with values known while compiling, [`staquia!`](crate::staquia!) runs it in a `const` and turns
+    /// a broken rule into a compile error instead of a `Result`.
+    ///
     /// # Errors
     ///
     /// The same as [`Staquia::create`], and [`CreateError::Noise`] when the noise doesn't leave 2 digits of `lz`.
-    pub fn create_with_options(options: Options) -> Result<Self, CreateError> {
+    pub const fn create_with_options(options: Options) -> Result<Self, CreateError> {
         let Options {
             zero,
             first,
@@ -94,12 +100,47 @@ impl Staquia {
             noise,
         } = options;
         // The setup of the system, step by step: the characters, the lengths and the noise
+        // (`match` instead of `?`, which can't run in a `const`)
         let system = match characters {
-            Some(set) => NumberSystem::new().use_set(set)?,
-            None => NumberSystem::new().use_characters(zero, first, last)?,
+            Some(set) => NumberSystem::new().use_set(set),
+            None => NumberSystem::new().use_characters(zero, first, last),
         };
-        let system = system.use_lengths(ln, lz, threshold)?.use_noise(noise)?;
-        Ok(Self { system })
+        let system = match system {
+            Ok(system) => system.use_lengths(ln, lz, threshold),
+            Err(error) => return Err(error),
+        };
+        let system = match system {
+            Ok(system) => system.use_noise(noise),
+            Err(error) => return Err(error),
+        };
+        match system {
+            Ok(system) => Ok(Self { system }),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Changes this system to these options when the program runs, for example after reading them from the
+    /// settings of the app. They are validated like [`create_with_options`](Self::create_with_options); on error
+    /// the system keeps its current options.
+    ///
+    /// ```
+    /// use staquia::{CreateError, Options, Staquia};
+    ///
+    /// let mut system = Staquia::alphabet();
+    /// system.configure(Options { ln: 8, ..system.options() })?;
+    /// assert_eq!(system.ln(), 8);
+    ///
+    /// assert_eq!(system.configure(Options { ln: 0, ..system.options() }), Err(CreateError::Length { ln: 0, lz: 20 }));
+    /// assert_eq!(system.ln(), 8);
+    /// # Ok::<(), staquia::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`create_with_options`](Self::create_with_options).
+    pub fn configure(&mut self, options: Options) -> Result<(), CreateError> {
+        *self = Self::create_with_options(options)?;
+        Ok(())
     }
 
     /// The options of this system, for example to create a similar one with
@@ -116,7 +157,7 @@ impl Staquia {
     /// assert_eq!(wider.start()?.to_string(), "mmmmmmmm!");
     /// # Ok::<(), staquia::Error>(())
     /// ```
-    pub fn options(&self) -> Options {
+    pub const fn options(&self) -> Options {
         let system = &self.system;
         Options {
             zero: system.signature.zero(),

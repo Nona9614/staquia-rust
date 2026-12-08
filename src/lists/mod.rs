@@ -2,6 +2,7 @@
 
 mod access;
 mod ends;
+mod hasher;
 mod insert;
 mod item;
 mod iter;
@@ -12,6 +13,7 @@ mod replace;
 mod selection;
 mod sort;
 mod spacing;
+mod system;
 
 pub use item::Item;
 pub use iter::Iter;
@@ -122,7 +124,7 @@ pub type Replaced<'a, T> = Result<Vec<&'a LexicalItem<T>>, Rejected<<T as Item>:
 /// ```
 pub struct LexicalList<T: Item> {
     system: Staquia,
-    items: HashMap<T::Id, LexicalItem<T>>,
+    items: HashMap<T::Id, LexicalItem<T>, hasher::ListHasher>,
     first: Option<T::Id>,
     last: Option<T::Id>,
     selected: Option<T::Id>,

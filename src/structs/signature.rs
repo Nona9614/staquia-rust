@@ -17,19 +17,27 @@ pub(crate) struct Signature {
 
 /// A character of the Basic Multilingual Plane as its code.
 #[inline]
-fn code(ch: char) -> u16 {
-    u16::try_from(u32::from(ch)).unwrap_or(u16::MAX)
+const fn code(ch: char) -> u16 {
+    let code = ch as u32;
+    if code > u16::MAX as u32 {
+        u16::MAX
+    } else {
+        code as u16
+    }
 }
 
 /// A code back to its character.
 #[inline]
-fn character(code: u16) -> char {
-    char::from_u32(u32::from(code)).unwrap_or(char::REPLACEMENT_CHARACTER)
+const fn character(code: u16) -> char {
+    match char::from_u32(code as u32) {
+        Some(ch) => ch,
+        None => char::REPLACEMENT_CHARACTER,
+    }
 }
 
 impl Signature {
     /// The signature of a system: its characters must be up to `U+FFFF`.
-    pub fn new(
+    pub const fn new(
         zero: char,
         first: char,
         last: char,
@@ -47,19 +55,19 @@ impl Signature {
 
     /// The character of the zero digit.
     #[inline]
-    pub fn zero(&self) -> char {
+    pub const fn zero(&self) -> char {
         character(self.zero)
     }
 
     /// The character of the first digit.
     #[inline]
-    pub fn first(&self) -> char {
+    pub const fn first(&self) -> char {
         character(self.first)
     }
 
     /// The character of the last digit.
     #[inline]
-    pub fn last(&self) -> char {
+    pub const fn last(&self) -> char {
         character(self.last)
     }
 

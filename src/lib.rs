@@ -45,6 +45,7 @@ mod aggregates;
 mod enums;
 mod errors;
 mod lists;
+mod macros;
 mod structs;
 #[cfg(test)]
 mod test_support;
@@ -54,6 +55,8 @@ pub use aggregates::noise::noise_seed;
 pub use enums::Noise;
 pub use errors::{CreateError, Direction, Error, LexicalError, PositionError, Rejected};
 pub use lists::{DEFAULT_REACH, Item, Iter, LexicalItem, LexicalList, Replaced};
+#[doc(hidden)]
+pub use macros::__private;
 pub use structs::{Options, Position, Staquia};
 pub use traits::{ConfigurableNoise, Forger, OverflowVerifier, Spacer};
 

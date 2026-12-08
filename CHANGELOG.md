@@ -2,12 +2,25 @@
 
 Select a version below to view the changelog history:
 
-- [Staquia 0.5.0](#V0.5.0) **Current**
+- [Staquia 0.6.0](#V0.6.0) **Current**
+- [Staquia 0.5.0](#V0.5.0)
 - [Staquia 0.4.0](#V0.4.0)
 - [Staquia 0.3.1](#V0.3.1)
 - [Staquia 0.3.0](#V0.3.0)
 - [Staquia 0.2.0](#V0.2.0)
 - [Staquia 0.1.0](#V0.1.0)
+
+## V0.6.0
+
+The same positions as 0.5.0. Rust only: the other libraries have no `const`.
+
+- **Systems and lists in a `const` or a `static`**, for apps that fill them in their own startup without a `OnceLock` or a `LazyLock`:
+  - The presets `Staquia::default()`, `alphabet()`, `ascii()`, `url_safe()` and `base36()` are `const fn` with their data written by hand (a test proves each equals `create_with_options` with its options). `Staquia::default()` and `Options::default()` are `const fn` too; the `Default` trait gives the same values.
+  - `create`, `create_with_options`, `from_characters` and `options` are `const fn`.
+  - `staquia!` creates a system while compiling: `staquia!()`, `staquia!(options)` or `staquia!(zero, first, last, ln, lz, threshold)`. The compiler validates it, so a broken rule is a compile error.
+  - `LexicalList::new` is `const fn`. Its items start with fixed hash keys and get random ones, like `HashMap::new()`, the first time a value is added.
+- `LexicalList::use_system(system)` gives an empty list another system; `Staquia::configure(options)` changes a system when the program runs, validated, and keeps it on error.
+- **Breaking:** `LexicalError` has a new variant, `NotEmpty` (returned by `use_system` on a list with values): a `match` that lists every variant needs a new arm or a `_`.
 
 ## V0.5.0
 

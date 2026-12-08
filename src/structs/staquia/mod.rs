@@ -45,23 +45,8 @@ pub struct Staquia {
 }
 
 impl Default for Staquia {
-    /// The default system, ready for production, see [`Options::default`]: low noise, so two clients moving an item
-    /// into the same gap at the same time get different positions.
-    ///
-    /// ```
-    /// use staquia::{Noise, Staquia};
-    ///
-    /// let system = Staquia::default();
-    /// assert_eq!(system.noise(), Noise::Low);
-    /// let start = system.start()?;
-    /// assert!(start.to_string().starts_with("ʰʰʰʰʰ")); // and one random digit
-    /// assert_eq!(start.len(), 6);
-    /// # Ok::<(), staquia::Error>(())
-    /// ```
+    /// The default system, see [`Staquia::default`] (the same system, as a `const fn`).
     fn default() -> Self {
-        match Self::create_with_options(Options::default()) {
-            Ok(system) => system,
-            Err(_) => unreachable!("the default options are valid"),
-        }
+        Staquia::default()
     }
 }
